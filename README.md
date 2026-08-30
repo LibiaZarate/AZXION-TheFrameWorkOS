@@ -34,6 +34,10 @@ Los agentes de IA de la mayoría de los negocios fallan. **No fallan por el mode
 | [`metodo/`](metodo/) | El método: las 4 naturalezas, el ciclo de vida del dato, el loop de construcción. |
 | [`estructura/`](estructura/) | Cómo organizar la información (el patrón histórico + framework por proceso). |
 | [`sops/`](sops/) | Manuales operativos genéricos: anatomía de un prompt, seguridad. |
+| [`verticales/`](verticales/) | El framework + lo que es verdad en toda una industria. Hoy: [`clinicas/`](verticales/clinicas/). |
+| [`skills/`](skills/) | Las skills con las que un cliente instala su propio sistema, sin que estés en cada fase. |
+| [`infraestructura/`](infraestructura/) | Esquemas de base de datos. **Un proyecto de Supabase por sistema operativo.** |
+| [`onboarding/`](onboarding/) | Lo que el cliente completa **antes** de la primera sesión 1:1. |
 | [`guia-operacion.md`](guia-operacion.md) | Cómo operar tu segundo cerebro día a día. |
 
 ---
