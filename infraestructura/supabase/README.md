@@ -22,6 +22,7 @@ implementador escribe  →  supabase/migrations/*.sql  en el repo DEL CLIENTE
 |---|---|
 | [`00-base.sql`](00-base.sql) | Base conversacional heredada: contacto, conversación, mensajes, handoff y embudo compatible con clínicas |
 | [`05-comercial.sql`](05-comercial.sql) | Núcleo comercial adaptable: identidad multicanal, atribución, oportunidades, eventos, decisiones y calidad |
+| [`06-migracion-comercial-v2.sql`](06-migracion-comercial-v2.sql) | **Solo** para instancias que ya corrieron la primera versión del `05`. Una instancia nueva lo salta |
 | [`10-clinicas.sql`](10-clinicas.sql) | El vertical clínico: tutor → paciente → episodio → cita, referidores |
 
 Se aplican **en orden**. El `00` nunca depende del vertical. `05-comercial.sql` se activa cuando la instancia requiere inteligencia comercial; un vertical puede depender de `00` y, cuando corresponda, de `05`.

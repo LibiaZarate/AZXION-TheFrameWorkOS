@@ -102,7 +102,7 @@ RESULTADO → EXPERIMENTO → KAIZEN
 
 | Nivel | Capacidad | Compuerta |
 |---|---|---|
-| 1 · Observable | Eventos, pipeline y métricas confiables | Fuentes reconciliadas y cobertura declarada |
+| 1 · Observable | Eventos, pipeline y métricas confiables | Fuentes reconciliadas y cobertura declarada **por rama de captura**, no promediada |
 | 2 · Diagnóstico | Restricción, latencia y valor perdido | Definiciones económicas y comerciales aprobadas |
 | 3 · Decisional | Recomendación explicable y priorizada | Evidencia, confianza, dueño y guardrails |
 | 4 · Adaptativo | Cambio aprobado, medido, reversible y aprendido | Experimento versionado + rollback + KAIZEN |
@@ -138,6 +138,14 @@ La lista completa y su traducción a resultados está en [`docs/beneficios-trans
 6. **No se mezclan datos, secretos ni infraestructura entre clientes.**
 7. **No se da un cambio por bueno hasta verificarlo contra ejecución real.**
 8. **Cada error relevante se convierte en guardrail y prueba de regresión.**
+9. **La captura nunca depende de una decisión de negocio.** Un evento se registra
+   aunque el negocio todavía no haya decidido que hay una oportunidad. Un gate
+   comercial que bloquea el guardado produce ejecuciones exitosas sin datos.
+10. **Un valor sin confianza declarada no entra.** Contar oportunidades y contar
+    dinero dan conclusiones opuestas.
+11. **Toda intervención medible se despliega con brazo de control instrumentado.**
+    Sin control no hay efecto atribuible, solo un "antes y después" con todo cambiado.
+12. **Lo construido y no desplegado vale cero, y se reporta con días.**
 
 ---
 
@@ -151,7 +159,12 @@ Instancia del cliente
 ¿Aplica a todo negocio?  → sube al core
 ```
 
+Se promueve **el aprendizaje, no solo el código**: una regla comercial que se
+repite en dos instancias sube al vertical; la que se repite en dos verticales
+sube al core, siempre anonimizada y sin datos del cliente que la produjo.
+
 La entrega construye el producto, pero una instancia nunca contamina a otra.
+**Es lo que hace que el cliente número diez arranque mejor que el primero.**
 
 ---
 

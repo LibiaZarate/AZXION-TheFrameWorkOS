@@ -50,6 +50,14 @@ governance:
     - change_offer
     - authorize_sensitive_data_access
 
+# Cuánto trabajo manual puede costar este sistema al día.
+# Un sistema que excede su presupuesto se abandona, por bueno que sea el modelo.
+# Ver sops/limites-de-operacion.md §1.
+adoption_budget:
+  operator_role: "[rol que sostiene el sistema todos los días]"
+  max_daily_actions: 15
+  measured_by: "[clics, campos capturados, movimientos de tarjeta]"
+
 operating_cadence:
   daily_review: true
   monday_decision_brief: true
@@ -58,10 +66,20 @@ operating_cadence:
 
 quality_gates:
   minimum_metric_coverage: 0.90
+  # La cobertura se evalúa por RAMA de captura, no promediada por sistema:
+  # dos ramas de la misma fuente pueden estar en 1.00 y en 0.05.
+  coverage_evaluated_by_segment: true
   require_source_for_metrics: true
   require_acceptance_criteria: true
   require_rollback_for_production_changes: true
   show_not_measurable_when_incomplete: true
+  # Toda intervención medible se despliega por asignación determinista con
+  # control instrumentado. Ver experimentos/asignacion-deterministica.md.
+  require_control_arm_for_experiments: true
+  # Lo construido y no desplegado vale cero y se reporta con días.
+  track_deployment_debt: true
+  # Lo detenido por un tercero se reporta como bloqueado, nunca como "en curso".
+  track_external_blockers: true
 
 security:
   isolated_repository: true
