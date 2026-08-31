@@ -1,0 +1,34 @@
+id: "[metric-id]"
+name: "[Nombre legible]"
+question: "[Qué pregunta responde]"
+decision_enabled: "[Qué decisión permite tomar]"
+owner: "[Rol responsable]"
+
+definition:
+  type: ratio
+  numerator: "[evento o expresión]"
+  denominator: "[evento o expresión]"
+  unit: percentage
+  window: "[7d, 30d, cohort, etc.]"
+  timezone: "[IANA timezone]"
+  exclusions: []
+
+sources:
+  authoritative: []
+  reconciliation: []
+
+quality:
+  minimum_coverage: 0.90
+  minimum_sample: 30
+  maximum_latency_minutes: 1440
+  on_insufficient_data: no_medible
+
+interpretation:
+  higher_is_better: true
+  baseline: null
+  target: null
+  limitations: []
+
+validation:
+  acceptance_tests: []
+  last_verified_at: null

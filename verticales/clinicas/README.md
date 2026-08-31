@@ -13,7 +13,7 @@ Aquí vive **solo** lo que es verdad en *cualquier* clínica. Nada de esta carpe
 | [`embudo-clinico.md`](embudo-clinico.md) | Los estados y la métrica norte de una clínica |
 | [`manual-operativo-plantilla.md`](manual-operativo-plantilla.md) | La plantilla de la Capa 0 — el manual que se le extrae al médico |
 | [`prompt-recepcion-triage.md`](prompt-recepcion-triage.md) | La plantilla del agente, con el scaffolding obligatorio |
-| [`adaptacion-nueva-clinica.md`](adaptacion-nueva-clinica.md) | Cómo se instala esto en la clínica #2 |
+| [`instalacion.md`](instalacion.md) | Cómo se instala esto en la clínica #2 |
 
 ## Las dos reglas que mantienen limpia esta carpeta
 

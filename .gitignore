@@ -1,6 +1,7 @@
 # Secretos — NUNCA se versionan (la línea roja)
 .env
 .env.*
+!.env.example
 *.key
 *.pem
 secrets/

@@ -20,3 +20,22 @@ No construyas lo que suena bien — construí lo que **dolió**. Después de cad
 
 ## El loop
 Una vez por semana: mirá tus métricas de resultado. Lo que funcionó, se escala. Lo que no, se corta. Cada error, se vuelve un candado (ver `sops/seguridad.md`). El segundo cerebro no se termina — se mejora en cada vuelta.
+
+## El lunes: una decisión, no treinta gráficas
+
+La instancia genera un Monday Decision Brief con:
+
+1. estado del sistema;
+2. estrella polar;
+3. restricción dominante;
+4. valor expuesto;
+5. evidencia y calidad;
+6. variable recomendada;
+7. responsable, periodo y guardrails;
+8. variables que no deben cambiar.
+
+El founder aprueba la intervención. El sistema no modifica anuncios, oferta, copy o reglas comerciales por cuenta propia.
+
+## El viernes: cerrar el aprendizaje
+
+Usá `skills/operar-kaizen-comercial/` para decidir si el experimento se mantiene, itera, revierte o queda no concluyente. El aprendizaje aprobado se propaga a la instancia, al vertical o al core según su alcance.

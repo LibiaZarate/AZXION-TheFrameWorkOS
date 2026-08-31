@@ -1,51 +1,158 @@
 # AZXION — The Framework OS
 
-> **El framework para construir el segundo cerebro operativo de tu negocio.**
-> No es un chatbot con memoria. Es tu negocio, escrito de forma que una IA lo pueda ejecutar — y que corra sin depender de una sola cabeza.
+> **Framework para instalar sistemas adaptativos de inteligencia comercial dentro de negocios.**
+> No vende un chatbot, un CRM ni un dashboard. Convierte la lógica dispersa del negocio en contexto, decisiones, eventos, métricas y ciclos de mejora que una IA puede asistir sin reemplazar el criterio humano.
 
-Este repositorio es una **plantilla que forkeas y adaptas a tu negocio.** Trae el método, la estructura de carpetas, las reglas y las plantillas para montar tu propio segundo cerebro. La lógica específica de tu negocio (tus reglas, tu criterio) la escribes tú encima — eso es lo único que no se puede copiar.
-
----
-
-## La tesis
-
-Los agentes de IA de la mayoría de los negocios fallan. **No fallan por el modelo — fallan porque no existe el manual que el modelo debería seguir.** La lógica del negocio vive en la cabeza del dueño, en forma de intuición.
-
-**Un segundo cerebro es ese manual operativo, hecho ejecutable. La IA es el runtime. El manual es el producto.**
+Este repositorio es la **plantilla maestra para clientes de AZXION**. Cada cliente obtiene una instancia privada e independiente creada desde este framework. La instancia conserva la lógica, infraestructura y datos de ese negocio; los aprendizajes generalizables regresan al framework o a su vertical.
 
 ---
 
-## Cómo usar este framework
+## La transformación
 
-1. **Forkea** este repo a tu propia cuenta (un negocio = un fork).
-2. **Lee** [`CLAUDE.md`](CLAUDE.md) — la constitución de tu segundo cerebro. Adáptala a tu negocio.
-3. **Sigue el método** de [`metodo/auditar-documentar-loop.md`](metodo/auditar-documentar-loop.md): auditar → documentar → pasar a la IA → loop de feedback.
-4. **Clasifica** toda tu información con las [4 naturalezas](metodo/4-naturalezas.md).
-5. **Estructura** cada proceso con el [patrón histórico + framework](estructura/historico-framework-pattern.md).
-6. **Opera** con la [guía de operación](guia-operacion.md).
+### Antes
+
+- Marketing, ventas y producto operan con versiones distintas de la realidad.
+- Los leads pierden contexto al pasar entre anuncios, chats, CRM y vendedores.
+- El seguimiento depende de memoria, persecución y trabajo manual.
+- El founder ve actividad, pero no sabe dónde se está perdiendo valor.
+- La empresa compra herramientas sin saber qué restricción debe resolver.
+- Los cambios en copy, campañas o secuencias se improvisan y no generan aprendizaje acumulable.
+
+### Después
+
+- Cada oportunidad conserva origen, conversación, intención, responsable, etapa y siguiente paso.
+- El negocio puede reconstruir qué ocurrió desde el primer touchpoint hasta el resultado económico.
+- Las métricas declaran su fuente, cobertura y límites; cuando falta evidencia, dicen `no medible`.
+- El sistema identifica la restricción comercial dominante y el valor expuesto.
+- La IA recomienda intervenciones explicables; una persona aprueba las decisiones sensibles.
+- Cada cambio se trata como un experimento versionado, medido y reversible.
+- Los resultados actualizan SOP, reglas y memoria mediante KAIZEN.
+
+> **Un CRM dice dónde está el lead. Este framework ayuda a entender por qué está ahí, cuánto valor está en riesgo y qué variable conviene cambiar.**
 
 ---
 
-## Qué hay aquí
+## Las cinco preguntas que debe responder toda instancia
 
-| Carpeta / archivo | Qué es |
+1. ¿Qué está ocurriendo ahora?
+2. ¿Dónde se está perdiendo más valor?
+3. ¿Qué evidencia explica esa restricción?
+4. ¿Qué variable controlable conviene modificar?
+5. ¿El cambio produjo el resultado esperado sin romper los guardrails?
+
+Si una implementación no puede responderlas con evidencia, todavía no es un sistema inteligente: es una colección de herramientas.
+
+---
+
+## Arquitectura del framework
+
+```text
+CONTEXTO + DATA
+        ↓
+MODELO DEL NEGOCIO + LEDGER DE EVENTOS
+        ↓
+INTELIGENCIA Y OBSERVABILIDAD
+        ↓
+DECISIÓN HUMANA O ASISTIDA
+        ↓
+OPERACIÓN Y ORQUESTACIÓN
+        ↓
+RESULTADO → EXPERIMENTO → KAIZEN
+        ↺
+```
+
+| Componente | Responsabilidad |
 |---|---|
-| [`CLAUDE.md`](CLAUDE.md) | La constitución de tu segundo cerebro (plantilla). Se lee primero, siempre. |
-| [`metodo/`](metodo/) | El método: las 4 naturalezas, el ciclo de vida del dato, el loop de construcción. |
-| [`estructura/`](estructura/) | Cómo organizar la información (el patrón histórico + framework por proceso). |
-| [`sops/`](sops/) | Manuales operativos genéricos: anatomía de un prompt, seguridad. |
-| [`verticales/`](verticales/) | El framework + lo que es verdad en toda una industria. Hoy: [`clinicas/`](verticales/clinicas/). |
-| [`skills/`](skills/) | Las skills con las que un cliente instala su propio sistema, sin que estés en cada fase. |
-| [`infraestructura/`](infraestructura/) | Esquemas de base de datos. **Un proyecto de Supabase por sistema operativo.** |
-| [`onboarding/`](onboarding/) | Lo que el cliente completa **antes** de la primera sesión 1:1. |
-| [`guia-operacion.md`](guia-operacion.md) | Cómo operar tu segundo cerebro día a día. |
+| `CLAUDE.md` | Constitución breve de la instancia |
+| `client.config.yaml` | Declaración del negocio, estrella polar, módulos y gobernanza |
+| `metodo/` | Cuatro naturalezas, ciclo del dato y loop de construcción |
+| `dominios/` | Lógica transversal de marketing, ventas, producto y customer success |
+| `contexto/` | Reglas, ICP, oferta, vocabulario y decisiones vigentes |
+| `data/` | Eventos y evidencia acumulada; los datos sensibles no se versionan |
+| `inteligencia/` | Diagnósticos generados desde contexto + data |
+| `procesos/` | Operación humana y automatizada por área |
+| `metricas/` | Contratos: fórmula, fuente, decisión, cobertura y límites |
+| `experimentos/` | Hipótesis, variable, guardrails, resultado y decisión |
+| `integraciones/` | Contratos de lectura, escritura, autenticación y reconciliación |
+| `workers/` | Responsabilidades de ingesta, curación, cálculo y alertas |
+| `skills/` | Flujos guiados de instalación, diagnóstico y KAIZEN |
+| `onboarding/` | Preguntas que extraen la lógica del founder y su equipo |
+| `infraestructura/` | Esquemas, migraciones y aislamiento por cliente |
+| `verticales/` | Reglas generalizables por industria, nunca datos de un cliente |
+| `sops/` | Seguridad, confianza, prompts, adopción y operación |
 
 ---
 
-## La regla de oro
+## Cómo nace un cliente
 
-**No se automatiza lo que no está documentado.** Automatizar un proceso ineficiente solo escala el caos. Primero se audita, luego se documenta, y solo al final se automatiza.
+1. Crear un repositorio privado desde esta plantilla; **no usar una rama por cliente**.
+2. Ejecutar [`skills/instalar-sistema-cliente/SKILL.md`](skills/instalar-sistema-cliente/SKILL.md).
+3. Completar [`onboarding/descubrimiento-sistemico.md`](onboarding/descubrimiento-sistemico.md) con founder y responsables.
+4. Configurar [`client.config.yaml`](client.config.yaml) sin inventar información faltante.
+5. Mapear el flujo real y su primera restricción antes de diseñar el ideal.
+6. Seleccionar únicamente las integraciones necesarias para observar e intervenir esa restricción.
+7. Definir eventos, métricas, decisiones, aprobaciones y criterios de aceptación.
+8. Implementar por niveles: observable → diagnóstico → decisional → adaptativo.
+9. Validar datos, seguridad, reglas y recorrido end-to-end antes de producción.
+10. Operar el laboratorio semanal mediante [`skills/operar-kaizen-comercial/SKILL.md`](skills/operar-kaizen-comercial/SKILL.md).
 
 ---
 
-*Framework de AZXION. Adáptalo y mejóralo para tu negocio.*
+## Los cuatro niveles de madurez
+
+| Nivel | Capacidad | Compuerta |
+|---|---|---|
+| 1 · Observable | Eventos, pipeline y métricas confiables | Fuentes reconciliadas y cobertura declarada |
+| 2 · Diagnóstico | Restricción, latencia y valor perdido | Definiciones económicas y comerciales aprobadas |
+| 3 · Decisional | Recomendación explicable y priorizada | Evidencia, confianza, dueño y guardrails |
+| 4 · Adaptativo | Cambio aprobado, medido, reversible y aprendido | Experimento versionado + rollback + KAIZEN |
+
+**No se construye el nivel 4 sobre un nivel 1 poco confiable.** Automatizar incertidumbre no crea inteligencia; crea inestabilidad.
+
+---
+
+## Beneficios para el cliente
+
+La lista completa y su traducción a resultados está en [`docs/beneficios-transformacion.md`](docs/beneficios-transformacion.md). En síntesis:
+
+- Menos oportunidades perdidas por falta de respuesta, contexto o seguimiento.
+- Trazabilidad entre marketing, conversación, ventas y revenue.
+- Menor dependencia operativa del founder.
+- Priorización por valor y urgencia, no solo por volumen.
+- Claridad sobre la restricción que debe atenderse cada semana.
+- Métricas auditables y decisiones con límites explícitos.
+- IA con criterio: automática en lo reversible, asistida en lo ambiguo y humana en lo sensible.
+- Experimentación controlada para mejorar anuncios, copy, secuencias, handoffs y follow-ups.
+- Infraestructura, documentación y conocimiento que permanecen en el negocio.
+- Un sistema que deja de repetir errores ya encontrados.
+
+---
+
+## Reglas que no se negocian
+
+1. **No se automatiza lo que no está documentado.**
+2. **No se muestra una métrica sin fuente y definición.**
+3. **No se afirma causalidad cuando solo existe correlación.**
+4. **No se modifica más de una variable principal por experimento salvo incidente.**
+5. **No se entrega una decisión sensible a la IA sin autoridad explícita.**
+6. **No se mezclan datos, secretos ni infraestructura entre clientes.**
+7. **No se da un cambio por bueno hasta verificarlo contra ejecución real.**
+8. **Cada error relevante se convierte en guardrail y prueba de regresión.**
+
+---
+
+## Promoción del aprendizaje
+
+```text
+Instancia del cliente
+        ↓
+¿Solo aplica al cliente? → permanece en su repo
+¿Aplica a la industria?  → sube al vertical
+¿Aplica a todo negocio?  → sube al core
+```
+
+La entrega construye el producto, pero una instancia nunca contamina a otra.
+
+---
+
+Framework de AZXION. **Complejidad interna suficiente para producir claridad externa.**

@@ -1,0 +1,70 @@
+schema_version: "1.0"
+
+client:
+  id: "[client-id]"
+  name: "[Nombre del negocio]"
+  vertical: "[vertical o generic]"
+  timezone: "America/Mexico_City"
+  owner: "[responsable del sistema]"
+
+business:
+  model: "[cómo gana dinero]"
+  icp: "[cliente ideal resumido]"
+  offer: "[oferta prioritaria]"
+  north_star_metric: "[métrica económica principal]"
+  revenue_event: "[evento que confirma ingreso real]"
+  current_constraint: "unknown"
+
+domains:
+  marketing: false
+  sales: true
+  product: false
+  customer_success: false
+
+sources: []
+# Ejemplo:
+# - id: whatsapp
+#   system: meta_cloud_api
+#   purpose: capture_conversations
+#   authoritative_for: [message_delivered, human_reply]
+
+integrations: []
+# Toda integración debe tener contrato en integraciones/contracts/.
+
+governance:
+  autonomous:
+    - capture_event
+    - calculate_metric
+    - detect_data_quality_issue
+  assisted:
+    - summarize_conversation
+    - suggest_next_action
+    - classify_objection
+  approval_required:
+    - send_sensitive_message
+    - change_commercial_rule
+    - mark_high_value_opportunity_lost
+    - deploy_to_production
+  human_only:
+    - approve_discount
+    - change_offer
+    - authorize_sensitive_data_access
+
+operating_cadence:
+  daily_review: true
+  monday_decision_brief: true
+  weekly_kaizen: true
+  experiment_primary_variables: 1
+
+quality_gates:
+  minimum_metric_coverage: 0.90
+  require_source_for_metrics: true
+  require_acceptance_criteria: true
+  require_rollback_for_production_changes: true
+  show_not_measurable_when_incomplete: true
+
+security:
+  isolated_repository: true
+  isolated_database: true
+  secrets_in_environment_only: true
+  production_human_approval: true

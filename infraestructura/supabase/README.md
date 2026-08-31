@@ -20,10 +20,13 @@ implementador escribe  →  supabase/migrations/*.sql  en el repo DEL CLIENTE
 
 | Archivo | Qué es |
 |---|---|
-| [`00-base.sql`](00-base.sql) | Común a **cualquier** AIOS: identidad, conversaciones, embudo, auditoría |
+| [`00-base.sql`](00-base.sql) | Base conversacional heredada: contacto, conversación, mensajes, handoff y embudo compatible con clínicas |
+| [`05-comercial.sql`](05-comercial.sql) | Núcleo comercial adaptable: identidad multicanal, atribución, oportunidades, eventos, decisiones y calidad |
 | [`10-clinicas.sql`](10-clinicas.sql) | El vertical clínico: tutor → paciente → episodio → cita, referidores |
 
-Se aplican **en orden**. El `00` nunca depende del vertical; el vertical siempre depende del `00`.
+Se aplican **en orden**. El `00` nunca depende del vertical. `05-comercial.sql` se activa cuando la instancia requiere inteligencia comercial; un vertical puede depender de `00` y, cuando corresponda, de `05`.
+
+> Nota de evolución: `estado_embudo_t` del esquema base nació del caso clínico y se conserva por compatibilidad. Las etapas comerciales nuevas se definen en `etapa_comercial_def`; no deben agregarse al enum clínico.
 
 ## RLS — desde el minuto uno, no después
 

@@ -10,9 +10,10 @@
 ## 0. Arranque de sesión — orden obligatorio
 
 1. Leé este archivo.
-2. Leé `memoria/estado-actual.md` — dónde estamos.
-3. Leé el último commit de Git — hasta dónde llegó el trabajo anterior.
-4. Si la tarea toca un proceso o área, leé su carpeta en `procesos/`.
+2. Leé `client.config.yaml` — qué instancia es, qué módulos están activos y quién decide.
+3. Leé `memoria/estado-actual.md` — dónde estamos.
+4. Leé el último commit de Git — hasta dónde llegó el trabajo anterior.
+5. Si la tarea toca un proceso o área, leé su carpeta en `procesos/` y el dominio correspondiente en `dominios/`.
 
 ---
 
@@ -69,3 +70,13 @@ ENTRA → TRIAGE → DESTILA → ESTANDARIZA → DERIVA → PROPAGA
 ## 6. Seguridad — línea roja
 
 **NUNCA entran al repo:** credenciales, tokens, API keys, datos personales de tus clientes. Los secretos viven en variables de entorno (`.env`, nunca versionado). **Entra la lógica, nunca el dato.** Detalle en `sops/seguridad.md`.
+
+---
+
+## 7. Inteligencia y autoridad
+
+- Toda métrica declara fórmula, fuente, cobertura y decisión habilitada.
+- Si la evidencia no sostiene el cálculo, se responde `no medible` y se explica qué falta.
+- La IA separa hechos, inferencias, hipótesis y contradicciones.
+- La IA puede recomendar; la autoridad se define en `client.config.yaml`.
+- Un cambio comercial sensible requiere experimento, guardrails, aprobación y rollback.
