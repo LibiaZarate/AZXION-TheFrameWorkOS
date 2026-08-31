@@ -58,6 +58,26 @@ Este documento traduce las capacidades internas del framework a resultados que u
 - Medir el resultado y decidir mantener, iterar o revertir.
 - Actualizar reglas, SOP y memoria con el aprendizaje aprobado.
 
+## El beneficio que ninguna herramienta puede ofrecer
+
+**Saber qué habría pasado sin el sistema.**
+
+Toda intervención medible se despliega por asignación determinista: una parte de
+las oportunidades recibe el cambio y otra sigue con la operación de siempre, con
+ambos brazos instrumentados igual. No cuesta más que un despliegue parcial mal
+hecho, y permite una frase que ningún proveedor de software puede decir sobre sí
+mismo:
+
+> *"Contra tu propia operación, con los mismos leads y en el mismo periodo, esto
+> es lo que cambió — y esta es la confianza que tiene esa lectura."*
+
+Un dashboard reporta lo que pasó. Una automatización reporta lo que ejecutó.
+Esto reporta **el efecto atribuible**, con sus límites declarados. Es también la
+razón por la que una comparación "antes contra después" no basta: entre el antes
+y el después cambiaron la campaña, el presupuesto, la temporada y el vendedor.
+
+Detalle del procedimiento: `experimentos/asignacion-deterministica.md`.
+
 ## Lo que el servicio no promete
 
 - Que una herramienta o agente cierre ventas por sí solo.
@@ -66,6 +86,9 @@ Este documento traduce las capacidades internas del framework a resultados que u
 - Precisión estadística cuando la muestra o cobertura no la sostienen.
 - Integrar todas las herramientas aunque no sean necesarias para la restricción.
 - Sustituir autoridad, empatía o criterio humano en decisiones sensibles.
+- Medir un tramo del proceso que ocurre fuera de los sistemas conectados. Si las
+  conversaciones de cierre viven en teléfonos personales, ese tramo se declara
+  **no medible** y se dice qué haría falta para medirlo.
 
 ## Explicación breve para un lead
 
