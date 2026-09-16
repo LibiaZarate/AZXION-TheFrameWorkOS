@@ -169,3 +169,7 @@ La entrega construye el producto, pero una instancia nunca contamina a otra.
 ---
 
 Framework de AZXION. **Complejidad interna suficiente para producir claridad externa.**
+
+## Validación antes de operar
+
+La plantilla se valida con `python3 scripts/validate_framework.py`. Una instancia real debe pasar `python3 scripts/validate_framework.py --instancia`; el comando rechaza placeholders, configuración incompleta, contratos de métricas ausentes, posibles secretos y compuertas sin registro. La guía de release está en `docs/validation-and-release.md`.
