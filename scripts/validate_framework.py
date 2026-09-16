@@ -21,9 +21,9 @@ REQUIRED = [
     "dominios/comercial/eventos.md", "metricas/contracts/metric.template.yaml",
     "experimentos/experiment.template.yaml", "experimentos/asignacion-deterministica.md",
     "integraciones/contracts/integration.template.yaml", "sops/confianza-evidencia.md",
-    "sops/limites-de-operacion.md", "sops/incidentes-y-bugs.md", "sops/gates.yaml",
+    "sops/limites-de-operacion.md", "sops/incidentes-y-bugs.md", "sops/gates.yaml", "sops/calidad-de-datos.yaml",
     "skills/instalar-sistema-cliente/SKILL.md", "skills/diagnosticar-sistema-comercial/SKILL.md",
-    "skills/operar-kaizen-comercial/SKILL.md", "skills/validar-instancia/SKILL.md",
+    "skills/operar-kaizen-comercial/SKILL.md", "skills/validar-instancia/SKILL.md", "skills/reconciliar-fuentes/SKILL.md", "skills/registrar-incidente/SKILL.md",
     "infraestructura/supabase/05-comercial.sql", "infraestructura/supabase/06-migracion-comercial-v2.sql",
 ]
 SECRET_PATTERNS = [
