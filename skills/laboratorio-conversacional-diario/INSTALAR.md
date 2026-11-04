@@ -67,6 +67,13 @@ actualizó ese día con su conversación real.
 3. Lo que no coincida se corrige en la configuración (catálogos, evidencia de etapas) o en el ICP, y se vuelve a correr.
 4. Cuando coinciden y la captura real está aprobada, se activa el modo laboratorio.
 
+## 6b · Programar las rutinas (con el contrato)
+
+1. Llenar `inteligencia/rutinas/vencimientos.md` (plan de Zernio, tokens, tarjeta, dominio).
+2. Programar **primero `vigia`** y después `laboratorio-diario`, en la herramienta del cliente, si permite tareas con conectores. El prompt de cada una sólo dice: «Lee `skills/CONTRATO-DE-RUTINAS.md` y `skills/<skill>/SKILL.md` y ejecútalo».
+3. Correr cada una a mano una vez y leer su log en `inteligencia/rutinas/log/`.
+4. Sólo entonces poner `programada: true` en `client.config.yaml` → `rutinas`. Escrita, programada, ejecutada y verificada son cuatro estados.
+
 ## 7 · Uso diario
 
 Cada mañana: **«Reporte de ayer»**. Durante el día, cualquier pregunta: «¿quién necesita seguimiento?», «¿dónde se caen?», «¿qué objeciones salieron?». Que la corrida llegue sola en la mañana depende de que la herramienta del cliente permita tareas programadas con conectores: se verifica en cada caso.

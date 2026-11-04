@@ -72,6 +72,10 @@ Variables típicas: primer mensaje, segmento contactado, pregunta de calificaci�
 
 Usa la tabla `experimento` ([references/diagnostico.md](references/diagnostico.md), sección 7). Todo experimento define: variable, versión actual, versión nueva, población, muestra mínima, métrica primaria, guardrail, duración mínima y umbral de éxito. Si `quality_gates.require_control_arm_for_experiments` es `true`, debe llevar brazo de control con asignación determinista (`experimentos/asignacion-deterministica.md`). **Se propone; lo aprueba `laboratorio.approver`.**
 
+## Cuando corre como cierre semanal
+
+Cumple [../CONTRATO-DE-RUTINAS.md](../CONTRATO-DE-RUTINAS.md) con `slug = cierre-semanal`. El cuello de botella lleva ID (`FUG-<tramo>`): si es el mismo de la semana pasada, se dice «sigue siendo FUG-… · semana N» y el foco pasa a si el experimento lo está moviendo.
+
 ## Reglas de decisión
 
 - **Cambiar el mensaje sólo si** hay muestra suficiente, el defecto se repite, hay evidencia de fuga y se cambia una sola variable.

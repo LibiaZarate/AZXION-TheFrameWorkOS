@@ -45,11 +45,16 @@ Ese valor no lo cambias tú.
 
 ## La rutina
 
+Cumple [../CONTRATO-DE-RUTINAS.md](../CONTRATO-DE-RUTINAS.md): log con primera línea `OK` / `HALLAZGOS n` / `ERROR`, hallazgos con ID y lo repetido en una línea. Si existe el log de hoy de `vigia` con 🔴 sobre Zernio o Supabase, empieza por eso.
+
+**0. Leer el log anterior** (`inteligencia/rutinas/log/<ayer>/laboratorio-diario.md`) para saber qué hallazgos ya estaban abiertos y desde cuándo.
+
 **1. Periodo.** Por defecto, el día anterior completo en `client.timezone`. Si el dueño dice «hoy», «esta semana» o una fecha, usa eso. Conviértelo a UTC para filtrar.
 
 **2. Verificar conexiones (falla rápido).**
 - Zernio: `accounts_list` y confirma que cada `laboratorio.channels[].zernio_account_id` existe y está conectado. Los ids cambian al reconectar una cuenta: si no coincide, avisa.
 - Supabase: consulta 0 del mapeo (esquema y tablas) y consulta 1 (catálogo de etapas igual a `laboratorio.stages`). Si algo falta, detente.
+- Si un conector falla, la corrida es `ERROR`: se escribe el log con el conector y el código, y el reporte empieza diciendo qué no se pudo leer. Nunca un reporte con menos canales presentado como completo.
 
 **3. Universo.** Por cada canal, `messages_list_inbox_conversations` con `account_id`, `sort_order: desc` y `limit: 100`. Pagina con `cursor` hasta que `updatedTime` quede antes del periodo. Anota los ids: ese es el universo contra el que se mide la cobertura.
 
@@ -70,6 +75,8 @@ Ese valor no lo cambias tú.
 **9. Entregar el reporte** ([reporte-diario.md](references/reporte-diario.md)), terminando con las propuestas para aprobación.
 
 **10. Aplicar lo que `laboratorio.approver` apruebe** (sección 7 del mapeo). Lo no aprobado queda como propuesta.
+
+**11. Escribir el log** en `inteligencia/rutinas/log/<hoy>/laboratorio-diario.md` según el contrato, sin datos personales. La rutina no está terminada sin su log.
 
 ## Autoridad
 
