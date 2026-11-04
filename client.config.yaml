@@ -86,3 +86,60 @@ security:
   isolated_database: true
   secrets_in_environment_only: true
   production_human_approval: true
+  # Mientras sea false, las skills del laboratorio sólo leen, analizan y
+  # reportan: no escriben en la base. Lo cambia el dueño al aprobar la captura.
+  real_data_import_authorized: false
+
+# ── LABORATORIO COMERCIAL CONVERSACIONAL ─────────────────────────────────────
+# Lo leen las skills laboratorio-conversacional-diario, curacion-de-datos,
+# arquitecto-comercial y arte-del-seguimiento. Todo lo propio del negocio vive
+# AQUÍ, no en las skills. Si un valor falta o sigue entre corchetes, la skill
+# se detiene y lo pide: no lo adivina.
+laboratorio:
+  enabled: false
+  db_schema: "[esquema de Supabase donde viven las tablas 00 y 05]"
+  approver: "[quién aprueba cambios de etapa, pérdidas y experimentos]"
+  context_files:
+    - "[ruta al ICP del negocio]"
+    - "[ruta al SOP o arquitectura comercial]"
+  channels:
+    - platform: whatsapp          # whatsapp | instagram | facebook | telegram | sms
+      zernio_account_id: "[accountId de Zernio; sale de accounts_list]"
+      identity: phone             # phone (WhatsApp, SMS) | username (Instagram, Facebook)
+  phone:
+    country_code: "52"
+    national_digits: 10
+
+  # Mismo orden y códigos que la tabla etapa_comercial_def.
+  stages:
+    - { code: captada,    label: "Captada",    evidence: "Existe identidad mínima o conversación identificable" }
+    - { code: contactada, label: "Contactada", evidence: "El negocio envió su primer mensaje" }
+    - { code: respondio,  label: "Respondió",  evidence: "La fuente confirma una respuesta humana" }
+    - { code: "[etapa_4]", label: "[nombre]", evidence: "[criterio observable de entrada]" }
+  # Etapas que la fuente confirma sin interpretación. Sólo se registran solas si
+  # el dueño lo aprueba (auto_approved: true); si no, también se proponen.
+  observable_stages:
+    auto_approved: false
+    first_inbound: captada
+    first_outbound: contactada
+    first_reply: respondio
+  # La etapa que confirma ingreso NUNCA se infiere de una conversación.
+  revenue_stage: "[código de la etapa de pago confirmado]"
+  revenue_source: "[sistema autoritativo del pago: tienda, CRM, banco]"
+
+  # Catálogos cerrados, con salida `otro`. Agrega los del negocio; no borres `otro`.
+  objections: [precio, presupuesto, falta_de_tiempo, confianza_proveedor, necesita_aprobacion_de_otro,
+               no_es_prioridad, ya_tiene_proveedor, no_entiende_valor, miedo_al_riesgo, otro]
+  question_categories: [precio, condiciones, proceso, tiempos, pago, garantia, casos_resultados,
+                        producto_servicio, otro]
+  resource_types: [catalogo, propuesta, precios, caso, video, audio, documento, datos_pago, otro]
+  loss_causes: [fuera_de_icp_declarado, rechazo_explicito, presupuesto_insuficiente_declarado,
+                eligio_otro_proveedor_declarado, otro]
+  not_a_lead_causes: [no_comercial, cliente_existente_operativa]
+
+  followup:
+    no_reply_hours: [24, 24, 42]   # FUP 1, 2 y 3 tras el último mensaje del negocio sin respuesta
+    engaged_every_hours: 42        # si interactúa pero no avanza
+    nurture_after_fup: 4           # sin ninguna señal después de este FUP: proponer nutrición
+    formats: ["[formatos que funcionan en este negocio: Loom, foto, audio, caso, PDF…]"]
+    forbidden: ["prometer resultados no medidos", "escasez falsa", "descuentos sin aprobación"]
