@@ -56,7 +56,7 @@ Cuando el dueño pida el reporte del día, revisar o actualizar conversaciones,
 leads, seguimientos, objeciones o etapas, sigue
 `skills/laboratorio-conversacional-diario/SKILL.md`. Para diagnóstico usa
 `skills/arquitecto-comercial/`; para seguimientos, `skills/arte-del-seguimiento/`;
-para calidad, `skills/curacion-de-datos/`. Ninguna opina sobre un lead que no se
+para calidad, `skills/curacion-de-datos/`; para tableros, `skills/inteligencia-de-negocio/`. Ninguna opina sobre un lead que no se
 actualizó ese día con su conversación real.
 ```
 
