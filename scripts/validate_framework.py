@@ -34,6 +34,10 @@ REQUIRED = [
     "skills/instalar-sistema-cliente/SKILL.md",
     "skills/diagnosticar-sistema-comercial/SKILL.md",
     "skills/operar-kaizen-comercial/SKILL.md",
+    "skills/laboratorio-conversacional-diario/SKILL.md",
+    "skills/curacion-de-datos/SKILL.md",
+    "skills/arquitecto-comercial/SKILL.md",
+    "skills/arte-del-seguimiento/SKILL.md",
     "infraestructura/supabase/05-comercial.sql",
     "infraestructura/supabase/06-migracion-comercial-v2.sql",
 ]
@@ -130,6 +134,16 @@ def revisar_instancia(errores: list[str]) -> None:
             errores.append(f"client.config.yaml sin llenar: {limpia}")
     if re.search(r'current_constraint:\s*"?unknown"?', config):
         errores.append("client.config.yaml: current_constraint sigue en 'unknown' — el diagnóstico no se ha hecho")
+    # Laboratorio comercial: si está encendido, ningún valor puede quedar en plantilla.
+    # Las skills leen TODO lo del negocio de este bloque; un corchete aquí es una
+    # etapa, un canal o un aprobador que la IA tendría que adivinar.
+    bloque = re.search(r"^laboratorio:\n((?:[ \t].*\n?|\n)*)", config, re.M)
+    if bloque and re.search(r"^\s+enabled:\s*true\b", bloque.group(1), re.M):
+        for linea in bloque.group(1).splitlines():
+            limpia = linea.split("#", 1)[0].strip()
+            # Sólo corchetes entre comillas: las listas YAML [a, b] son valores reales.
+            if re.search(r'"\[[^\]\n]{3,}\]', limpia):
+                errores.append(f"laboratorio sin configurar: {limpia}")
     contratos = list((ROOT / "metricas" / "contracts").glob("*.yaml"))
     if not [c for c in contratos if c.name != "metric.template.yaml"]:
         errores.append("no hay ni un contrato de métrica real: la instancia no puede sostener una decisión")

@@ -75,7 +75,7 @@ RESULTADO → EXPERIMENTO → KAIZEN
 | `experimentos/` | Hipótesis, variable, guardrails, resultado y decisión |
 | `integraciones/` | Contratos de lectura, escritura, autenticación y reconciliación |
 | `workers/` | Responsabilidades de ingesta, curación, cálculo y alertas |
-| `skills/` | Flujos guiados de instalación, diagnóstico y KAIZEN |
+| `skills/` | Flujos guiados de instalación, diagnóstico, KAIZEN y laboratorio comercial (rutina diaria, curación, arquitecto, seguimiento) |
 | `onboarding/` | Preguntas que extraen la lógica del founder y su equipo |
 | `infraestructura/` | Esquemas, migraciones y aislamiento por cliente |
 | `verticales/` | Reglas generalizables por industria, nunca datos de un cliente |
@@ -95,6 +95,7 @@ RESULTADO → EXPERIMENTO → KAIZEN
 8. Implementar por niveles: observable → diagnóstico → decisional → adaptativo.
 9. Validar datos, seguridad, reglas y recorrido end-to-end antes de producción.
 10. Operar el laboratorio semanal mediante [`skills/operar-kaizen-comercial/SKILL.md`](skills/operar-kaizen-comercial/SKILL.md).
+11. Si el negocio vende por conversaciones, activar el laboratorio comercial con [`skills/laboratorio-conversacional-diario/INSTALAR.md`](skills/laboratorio-conversacional-diario/INSTALAR.md). Lee Zernio, guarda en Supabase y entrega cada día el reporte, el diagnóstico y los seguimientos.
 
 ---
 
