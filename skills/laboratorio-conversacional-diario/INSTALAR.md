@@ -67,6 +67,10 @@ actualizó ese día con su conversación real.
 3. Lo que no coincida se corrige en la configuración (catálogos, evidencia de etapas) o en el ICP, y se vuelve a correr.
 4. Cuando coinciden y la captura real está aprobada, se activa el modo laboratorio.
 
+## 6a · Medir la voz del negocio
+
+Con al menos un mes de mensajes guardados, correr el modo «construir» de `skills/voz-del-negocio/`. Hasta entonces, los seguimientos salen marcados «voz sin medir».
+
 ## 6b · Programar las rutinas (con el contrato)
 
 1. Llenar `inteligencia/rutinas/vencimientos.md` (plan de Zernio, tokens, tarjeta, dominio).

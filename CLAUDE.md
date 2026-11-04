@@ -14,7 +14,7 @@
 3. Leé `memoria/estado-actual.md` — dónde estamos.
 4. Leé el último commit de Git — hasta dónde llegó el trabajo anterior.
 5. Si la tarea toca un proceso o área, leé su carpeta en `procesos/` y el dominio correspondiente en `dominios/`.
-6. Si `laboratorio.enabled` es `true` y la tarea toca conversaciones, leads, seguimientos, objeciones o el embudo, seguí `skills/laboratorio-conversacional-diario/SKILL.md`; diagnóstico en `skills/arquitecto-comercial/`, seguimientos en `skills/arte-del-seguimiento/`, calidad en `skills/curacion-de-datos/`, tableros y KPIs en `skills/inteligencia-de-negocio/`, y que nada se apague en silencio en `skills/vigia/`. Toda rutina cumple `skills/CONTRATO-DE-RUTINAS.md` (log con `OK`/`HALLAZGOS`/`ERROR`, hallazgos con ID, lo repetido en una línea). Ninguna opina sobre un lead que no se actualizó ese día con su conversación real.
+6. Si `laboratorio.enabled` es `true` y la tarea toca conversaciones, leads, seguimientos, objeciones o el embudo, seguí `skills/laboratorio-conversacional-diario/SKILL.md`; diagnóstico en `skills/arquitecto-comercial/`, seguimientos en `skills/arte-del-seguimiento/`, calidad en `skills/curacion-de-datos/`, tableros y KPIs en `skills/inteligencia-de-negocio/`, que nada se apague en silencio en `skills/vigia/`, y todo texto que salga a nombre del negocio pasa por `skills/voz-del-negocio/`. Toda rutina cumple `skills/CONTRATO-DE-RUTINAS.md` (log con `OK`/`HALLAZGOS`/`ERROR`, hallazgos con ID, lo repetido en una línea). Ninguna opina sobre un lead que no se actualizó ese día con su conversación real.
 
 ---
 
