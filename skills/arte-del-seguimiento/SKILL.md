@@ -71,7 +71,7 @@ Video corto personalizado (Loom) sobre su caso · audio de 30 segundos · respue
 
 ### El tono
 
-El del negocio (ver sus `context_files`). Mensajes cortos, una sola pregunta por mensaje, su nombre si lo dio. Nada de «¿pudiste ver mi mensaje?», «sólo paso a saludar» o «¿sigues interesado?» sin nada nuevo.
+El del negocio, **medido**: lee el perfil de `laboratorio.followup.voice_profile` con `skills/voz-del-negocio/`. Si el perfil sigue en PLANTILLA, dilo en la salida («voz sin medir») y ofrece construirlo. Mensajes cortos, una sola pregunta por mensaje, su nombre si lo dio. Nada de «¿pudiste ver mi mensaje?», «sólo paso a saludar» o «¿sigues interesado?» sin nada nuevo.
 
 ### Estructuras de ejemplo (no plantillas para copiar)
 
@@ -79,6 +79,10 @@ El del negocio (ver sus `context_files`). Mensajes cortos, una sola pregunta por
 - **Después de un recurso sin respuesta:** «Sé que [recurso] es mucha información. Te resumí lo que aplica a [su situación] en [formato corto]. ¿Te lo paso?»
 - **Objeción abierta:** «Me quedé con lo que me dijiste de [objeción, con sus palabras]. [Ángulo o caso que la trabaje]. ¿Te cuento cómo funciona?»
 - **Salida digna:** «Capaz no es el momento, y está perfecto. ¿Te dejo [recurso] para cuando quieras retomarlo?»
+
+## Paso 4 · Gate de voz (obligatorio)
+
+Cada mensaje sugerido pasa por el modo 3 de `skills/voz-del-negocio/` antes de entregarse. Lo que no pasa se corrige; en la salida va «✔ voz» o la tabla de hallazgos.
 
 ## Lo que nunca se escribe
 
@@ -99,6 +103,7 @@ Pendiente: [pregunta sin responder / objeción abierta / nada]
 Por qué hoy: [regla de cadencia que aplica]
 Mensaje sugerido: «…»
 Formato: [texto / audio / video / …]
+Voz: ✔ pasa el gate · o los hallazgos corregidos
 ```
 
 Al final: cuántos tocan hoy, cuántos están en pausa y hasta cuándo, cuántos se proponen para nutrición o pérdida.

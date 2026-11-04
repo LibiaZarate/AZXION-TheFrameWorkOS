@@ -142,6 +142,7 @@ laboratorio:
     engaged_every_hours: 42        # si interactúa pero no avanza
     nurture_after_fup: 4           # sin ninguna señal después de este FUP: proponer nutrición
     formats: ["[formatos que funcionan en este negocio: Loom, foto, audio, caso, PDF…]"]
+    voice_profile: contexto/marca/voz-del-negocio.md   # lo construye skills/voz-del-negocio
     forbidden: ["prometer resultados no medidos", "escasez falsa", "descuentos sin aprobación"]
 
 # Rutinas que corren solas. Contrato en skills/CONTRATO-DE-RUTINAS.md.
