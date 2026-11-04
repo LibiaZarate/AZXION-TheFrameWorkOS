@@ -14,9 +14,14 @@ Propuestas enviadas: N · Reuniones agendadas: N · Pagos declarados en chat: N 
 No eran leads: N
 
 2. LO URGENTE HOY: escribieron y nadie les contestó
-(de más a menos horas de espera)
-• [Nombre] (…[últimos 4]) · espera hace 14 h · preguntó: «…» · etapa: …
+(de más a menos horas de espera; sólo los nuevos o los que empeoraron)
+• ESP-3f2a91c0 · [Nombre] (…[últimos 4]) · espera hace 14 h · preguntó: «…» · etapa: …
   → Sugerencia: …
+
+2a. SIN CAMBIOS (una línea cada uno)
+• ESP-7b10e2d4 · [Nombre] sigue esperando · desde 2/11 · 3 días 🔴
+• APR-91aa03f1-propuesta · sin aprobar · desde 1/11 · 4 días
+(Cerrados desde ayer: ESP-c0de1234 contestado.)
 (Si no hay nadie: «Nadie espera respuesta. 👌»)
 
 2b. REGISTRO DEL DÍA (acción → cantidad → resultado)
@@ -64,6 +69,9 @@ Pregunta para ti: …
 ```
 
 ## Reglas del reporte
+
+- Cumple [../../CONTRATO-DE-RUTINAS.md](../../CONTRATO-DE-RUTINAS.md). Cada hallazgo lleva su ID; antes de escribir se compara con el log de ayer. Lo que no cambió va en **2a** en una línea, y no se repite completo en las secciones 4 a 6. Al tercer día seguido, comprobado de nuevo en la fuente, sube a 🔴 y pasa arriba de todo.
+- Si el vigía de hoy trae 🔴, su línea va antes de la sección 1.
 
 - Si un número no se puede calcular, escribe «no medible» y por qué. Nunca lo rellenes.
 - Si la calidad es 🔴, el reporte **empieza** con eso y la sección 3 no saca conclusiones.

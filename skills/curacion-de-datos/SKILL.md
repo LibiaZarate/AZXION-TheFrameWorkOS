@@ -13,6 +13,8 @@ Lee de `client.config.yaml`: `laboratorio` (esquema, canales, teléfono, catálo
 
 ## Reglas
 
+- Cumple [../CONTRATO-DE-RUTINAS.md](../CONTRATO-DE-RUTINAS.md). Cada hallazgo con ID (`COB-<canal>`, `DUP-…`, `APR-…`, `EVI-<lead_corto>`, `CAT-<categoría>`); lo que sigue igual que ayer va en una línea. Su sección del log va dentro del de `laboratorio-diario` cuando corre ahí, o en `curacion-de-datos.md` si corre sola.
+
 - **Nunca borra ni edita el historial.** `evento_comercial` es append-only. Un error se corrige con un evento compensatorio (`compensa_evento_id`). Un dato dudoso se propone en `decision_comercial`.
 - Sólo repara sola lo **mecánico, sin juicio**: volver a leer de Zernio una conversación que faltó, registrar un hecho que la fuente confirma y no se guardó, actualizar una memoria vacía. Lo que requiera interpretar (etapa, tipo, causa, fusionar personas) se propone.
 - Cada hallazgo lleva qué es, cuántos, ejemplos (`lead_id` abreviado) y qué se hizo o qué se propone.
@@ -53,6 +55,7 @@ Guarda cada dimensión en `data_quality_observation` (`segmento` = plataforma, c
 
 ```
 Calidad de los datos: 🟡 aprobado con incidencias
+• Sin cambios: DUP-4c1e-9a07 · posible persona repetida · desde 1/11 · 4 días
 • WhatsApp: 33 de 34 conversaciones de ayer registradas; faltaba 1 y ya se guardó. Instagram: 12 de 12.
 • 2 recursos enviados no estaban registrados. Ya quedaron.
 • 4 propuestas de etapa llevan más de 3 días sin aprobar: el embudo se ve más corto de lo que es.

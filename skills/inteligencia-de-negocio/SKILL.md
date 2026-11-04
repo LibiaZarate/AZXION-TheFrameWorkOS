@@ -17,6 +17,8 @@ No asumas tablas. Cada negocio tiene su estructura. Sigue [references/descubrir-
 
 ## Reglas
 
+0. **Contrato de rutinas.** Si corre programada (por ejemplo, el corte semanal), cumple [../CONTRATO-DE-RUTINAS.md](../CONTRATO-DE-RUTINAS.md): log con `OK` / `HALLAZGOS` / `ERROR`, y una vista que falla es `ERROR`, nunca un tablero con huecos presentado como completo.
+
 1. **Calidad primero.** Lee `bi_calidad` o corre `curacion-de-datos`. Si un canal está 🔴, el tablero lo dice arriba y no muestra tasas de ese canal.
 2. **Una sola definición por métrica.** Toda gráfica sale de una vista `bi_*` (o, sin permiso para crear vistas, de la misma consulta guardada en el mapa). Así una métrica se calcula igual cada vez.
 3. **Cero columnas nuevas.** Todo se deriva de lo que ya se registra. Si falta un dato, se dice «no medible» y qué evento falta.

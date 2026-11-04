@@ -143,3 +143,12 @@ laboratorio:
     nurture_after_fup: 4           # sin ninguna señal después de este FUP: proponer nutrición
     formats: ["[formatos que funcionan en este negocio: Loom, foto, audio, caso, PDF…]"]
     forbidden: ["prometer resultados no medidos", "escasez falsa", "descuentos sin aprobación"]
+
+# Rutinas que corren solas. Contrato en skills/CONTRATO-DE-RUTINAS.md.
+# `programada: true` sólo cuando de verdad está programada y su primer log se leyó.
+rutinas:
+  - { slug: vigia,                 cadencia: diaria,  hora: "07:00", ventana_horas: 26,  programada: false }
+  - { slug: laboratorio-diario,    cadencia: diaria,  hora: "07:30", ventana_horas: 26,  programada: false }
+  - { slug: curacion-de-datos,     cadencia: diaria,  hora: "07:30", ventana_horas: 26,  programada: false }   # corre dentro del laboratorio
+  - { slug: inteligencia-de-negocio, cadencia: semanal, hora: "lunes 08:00", ventana_horas: 192, programada: false }
+  - { slug: cierre-semanal,        cadencia: semanal, hora: "lunes 08:30", ventana_horas: 192, programada: false }
