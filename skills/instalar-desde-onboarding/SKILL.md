@@ -62,12 +62,19 @@ Corre `npm install && npm test && npm run build`. Si algo falla, no subas.
 |---|---|---|
 | 1 · Ver todo claro | Tablero + mensajes de Zernio + su ayudante (Claude/Codex) leyendo el repo | No |
 | 2 · Que me ayude a contestar | Lo anterior + su ayudante redacta respuestas y seguimientos; él envía | No |
-| 3 · Contesta lo que elija | Reglas `automatico.que / cuando / canales / arranque_pct` escritas en `cerebro/client.config.yaml` (governance) y en `config/negocio.config.js` (`rolloutPct` = `arranque_pct`) **apagadas** | Sí, se conecta en llamada |
-| 4 · Contesta todo | Manual completo del agente en `config/catalogo.config.js` + `automatico.pasa_a_persona` como reglas de escalamiento; `rolloutPct` = `arranque_pct`; **apagado** | Sí, se conecta en llamada |
+| 3 · Contesta lo que elija | `config/piloto.config.js`: `nivel: 3`, `temas` = `automatico.que`, `cuando`, `canales`, `arranquePct` = `arranque_pct`, **`activo: false`** | Sí |
+| 4 · Contesta todo | `config/piloto.config.js`: `nivel: 4`, `pasaAPersona` = `automatico.pasa_a_persona`, `canales` (todos los que tenga), `arranquePct`, **`activo: false`**; manual completo en `config/catalogo.config.js` (`agente`, `catalogo`, `faqs`) | Sí |
 
-Los niveles 3 y 4 **nunca se encienden en la instalación**: se encienden en la llamada, después de una semana de ver sus datos y de probar con conversaciones reales (aunque haya elegido "todos desde el primer día"). Nada sale a un cliente suyo sin esa prueba. Anota en `memoria/estado-actual.md` el nivel elegido y la fecha propuesta para activarlo. El nivel 3/4 es el extra de piloto automático de la oferta: confirma que esté vendido antes de configurarlo.
+Los niveles 3 y 4 **nunca se encienden en la instalación.** Anota en `memoria/estado-actual.md` el nivel elegido y la fecha propuesta para activarlo. Es el extra de piloto automático de la oferta: confirma que esté vendido antes de configurarlo.
 
-> Estado de la plantilla (2026-11-25): niveles 1 y 2 funcionan. El envío automático (niveles 3 y 4: llamar a su IA con su contexto y responder por Zernio) **todavía no está construido** en ZENTRIX; no lo prometas con fecha hasta que exista.
+### Activación (en llamada, después de una semana de ver sus datos)
+
+1. En su Vercel → *Settings* → *Environment Variables*, el cliente pega **su** llave de IA (`ANTHROPIC_API_KEY` u `OPENAI_API_KEY`) y **su** `ZERNIO_API_KEY`. Nunca pasan por ti ni por el repo.
+2. Prueba con **tu propio número** como lead: `arranquePct` bajo y escríbele preguntas reales de su negocio; revisa en su tablero lo que contestó y a quién pasó. Ajusta `catalogo.config.js` hasta que no invente nada.
+3. Cambia `activo: true` (commit con autor = cliente) y redeploy. Sube `arranquePct` por etapas (30 → 50 → 100) revisando conversaciones reales entre cada paso.
+4. Apagar: `activo: false`, o pausar a un lead desde su ficha (`bot_pausado`).
+
+Cómo decide el agente (`src/lib/piloto.js`): solo contesta mensajes nuevos de leads en los canales habilitados, dentro del % de arranque, sin pausa ni persona asignada; lee el manual y la conversación; si su respuesta trae marcadores, markdown, más de una pregunta o no es JSON válido, **no la manda**. Cuando pasa a persona marca `handoff_at`, se calla con ese lead y deja el motivo en su ficha.
 
 ## 5 · Su base de datos
 
