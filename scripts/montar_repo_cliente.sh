@@ -26,6 +26,10 @@ rm -rf "$DEST/cerebro/.github" "$DEST/.env" "$DEST/.env.local"
 # Documentos internos de AZXION sobre el producto: no son del cliente
 rm -f "$DEST"/{ALCANCE,BRIEF,MI-PRUEBA,ND1-PRUEBA-DE-PRODUCTO,PRODUCTO,RECORRIDO}.md
 mkdir -p "$DEST/cerebro/onboarding"; cp "$RESP" "$DEST/cerebro/onboarding/respuestas-onboarding.json"
+# La app arranca con la configuración de PLANTILLA (la del repo es el cliente 0 de AZXION)
+for f in datos negocio; do
+  [ -f "$DEST/config/$f.plantilla.js" ] && mv "$DEST/config/$f.plantilla.js" "$DEST/config/$f.config.js"
+done
 
 # 3) Entrada única para cualquier IA que abra el repo
 cat > "$DEST/CLAUDE.md" <<'MD'

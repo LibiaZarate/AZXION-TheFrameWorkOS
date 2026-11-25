@@ -56,16 +56,28 @@ Corre `npm install && npm test && npm run build`. Si algo falla, no subas.
 
 ## 5 · Su base de datos
 
-Con tu acceso de Administrator, crea el proyecto en **su** organización (región cercana a México; confirma el costo: debe ser $0 en plan gratis) y aplica `supabase/migrations/*.sql` en orden. No copies llaves al repo.
+Con tu acceso de Administrator, crea el proyecto en **su** organización (región cercana a México; confirma el costo: debe ser $0 en plan gratis) y aplica `supabase/migrations/*.sql` en orden (incluye `0010_entrada_zernio.sql`). No copies llaves al repo.
 
 ## 6 · Subir y avisar
 
 `git push` al repo del cliente (autor = cliente). Escríbele por WhatsApp (texto aprobado por Libia) que ya puede seguir el paso 7 del onboarding: **Import** en Vercel → integración **Supabase** en su proyecto → abrir el repo en su IA.
 
+## 7 · Conectar sus mensajes (después de que el cliente hizo Import en Vercel)
+
+Con la URL de su app y su llave de Zernio (en variables de entorno de tu terminal, nunca en el repo):
+
+```bash
+ZERNIO_API_KEY=… SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… APP_URL=https://<su-app>.vercel.app node scripts/zernio.js webhook
+ZERNIO_API_KEY=… SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/zernio.js historial
+```
+
+El primero hace que cada mensaje nuevo caiga solo en su tablero (`/api/zernio`, firmado con un secreto que sale de su llave de servicio: no hay que darle ninguna variable extra). El segundo trae lo que ya tenía. Verifica mandando un WhatsApp de prueba a su número y viéndolo aparecer como lead.
+
 ## Terminado
 
 - `npm test` y `npm run build` en verde.
 - La app abre en su Vercel y muestra sus etapas reales.
+- Un mensaje de prueba a su WhatsApp aparece como lead en su tablero.
 - Su IA, al leer `CLAUDE.md`, explica su negocio sin inventar.
 - Lo inferido y lo faltante está listado para la llamada.
 - Registra el evento en Supabase: `insert into onboarding_eventos (sesion_id, evento, paso) values ('<id>', 'sistema_entregado', 8);`
