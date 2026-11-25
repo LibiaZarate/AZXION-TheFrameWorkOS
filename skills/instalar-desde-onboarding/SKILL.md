@@ -54,6 +54,21 @@ Sigue `docs/MONTAR-CLIENTE.md` de la app: `marca.config.js` (nombre del negocio)
 
 Corre `npm install && npm test && npm run build`. Si algo falla, no subas.
 
+## 4.5 · El nivel que eligió
+
+`listo_para_construir.datos.nivel` (1 a 4) y, si es 3 o 4, `automatico` con sus reglas:
+
+| Nivel | Qué se deja | Llave de IA |
+|---|---|---|
+| 1 · Ver todo claro | Tablero + mensajes de Zernio + su ayudante (Claude/Codex) leyendo el repo | No |
+| 2 · Que me ayude a contestar | Lo anterior + su ayudante redacta respuestas y seguimientos; él envía | No |
+| 3 · Contesta lo que elija | Reglas `automatico.que / cuando / canales / arranque_pct` escritas en `cerebro/client.config.yaml` (governance) y en `config/negocio.config.js` (`rolloutPct` = `arranque_pct`) **apagadas** | Sí, se conecta en llamada |
+| 4 · Contesta todo | Manual completo del agente en `config/catalogo.config.js` + `automatico.pasa_a_persona` como reglas de escalamiento; `rolloutPct` = `arranque_pct`; **apagado** | Sí, se conecta en llamada |
+
+Los niveles 3 y 4 **nunca se encienden en la instalación**: se encienden en la llamada, después de una semana de ver sus datos y de probar con conversaciones reales (aunque haya elegido "todos desde el primer día"). Nada sale a un cliente suyo sin esa prueba. Anota en `memoria/estado-actual.md` el nivel elegido y la fecha propuesta para activarlo. El nivel 3/4 es el extra de piloto automático de la oferta: confirma que esté vendido antes de configurarlo.
+
+> Estado de la plantilla (2026-11-25): niveles 1 y 2 funcionan. El envío automático (niveles 3 y 4: llamar a su IA con su contexto y responder por Zernio) **todavía no está construido** en ZENTRIX; no lo prometas con fecha hasta que exista.
+
 ## 5 · Su base de datos
 
 Con tu acceso de Administrator, crea el proyecto en **su** organización (región cercana a México; confirma el costo: debe ser $0 en plan gratis) y aplica `supabase/migrations/*.sql` en orden (incluye `0010_entrada_zernio.sql`). No copies llaves al repo.
