@@ -23,6 +23,8 @@ git -C "$APP" fetch -q origin main
 git -C "$APP" archive origin/main | tar -x -C "$DEST"
 git -C "$FRAMEWORK" archive HEAD | tar -x -C "$DEST/cerebro"
 rm -rf "$DEST/cerebro/.github" "$DEST/.env" "$DEST/.env.local"
+# Documentos internos de AZXION sobre el producto: no son del cliente
+rm -f "$DEST"/{ALCANCE,BRIEF,MI-PRUEBA,ND1-PRUEBA-DE-PRODUCTO,PRODUCTO,RECORRIDO}.md
 mkdir -p "$DEST/cerebro/onboarding"; cp "$RESP" "$DEST/cerebro/onboarding/respuestas-onboarding.json"
 
 # 3) Entrada única para cualquier IA que abra el repo
