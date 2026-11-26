@@ -42,6 +42,22 @@ Sigue `skills/instalar-sistema-cliente` con las respuestas como entrevista ya he
 
 - `CLAUDE.md` §1 y `client.config.yaml` (negocio, ICP, oferta, estrella polar, evento de revenue, adopción).
 - Arquitectura comercial: etapas con sus señales (`etapas_senales`), calificación, cuándo entra una persona (`escalamiento`, `quien_toca_lead`), objeciones y FAQs (`faqs`), promesas prohibidas (`promesas_limites`, `valores_no_negociables`), cadencia (`perdida_seguimiento`).
+- **Manual del asistente** (`cerebro/` y `config/catalogo.config.js`), con la misma forma que el manual de Círculo (Kenia, 2026-11-25). Cada sección sale de un bloque del formulario:
+
+  | Sección del manual | Campos del formulario |
+  |---|---|
+  | Para qué sirve y qué no hace | `termina_con`, `nunca_hace` (+ `_otro`), `promesas_limites` |
+  | Identidad y tono (tabla Hace / Evita) | `identidad` (+ `_nombre`), `trato`, `tono`, `si_bot`, `palabras_si_no`, `valores_no_negociables` |
+  | Ficha del lead (dato, indispensable, cómo sacarlo) | `ficha_indispensable`, `ficha_opcional`, `ficha_propios`, `presupuesto_regla` |
+  | Precios y tabla de referencia ya calculada | `da_precio`, `cotizacion_precios`, `precio_no`, `alcance_pagos` |
+  | Qué hacer según lo que conteste | `sit_*` (una acción por situación), `situaciones_propias` |
+  | Calificación, prioridad y estatus | `criterio_califica`, `prioridad_alta`, `segmentos_prioridad`, `estatus` |
+  | Reglas de oro (van por encima de todo) | `reglas_oro` (+ `_otra`) |
+  | Objeciones y preguntas frecuentes | `objeciones`, `faqs`, `temas_no_maneja`, `materiales` |
+  | Entrega a la persona y mensaje al cliente | `pasa_cuando`, `aviso_entrega`, `dice_nombre_vendedor`, `quien_toca_lead`, `escalamiento` |
+  | Seguimiento y nota que se guarda | `seguimiento_cadencia`, `seguimiento_despues`, `guardar_campos`, `perdida_seguimiento_notas` |
+
+  Las casillas llegan como lista. Una casilla marcada por defecto **no es una decisión del cliente**: es la recomendación que aceptó. Confírmala en la llamada cuando pese, como precios, descuentos o a quién se pasa. Una objeción marcada sin respuesta en `faqs` va a la llamada; no se inventa la respuesta. Las respuestas de antes del 2026-11-26 traen `alcance_agente` y no traen estos campos: arma el manual con lo que haya y lleva el resto a la llamada.
 - Cada dato se marca **confirmado** (lo dijo el cliente) o **inferido** (lo deduje). Lo que no está, va a `memoria/estado-actual.md` como pregunta abierta para la llamada.
 
 ## 4 · Configurar la app (`config/`)
