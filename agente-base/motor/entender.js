@@ -1,12 +1,14 @@
 // Paso 1 · Entender (IA). Saca los datos que dijo la persona y reconoce la situación.
 // No redacta ni decide. La lista de situaciones sale de los archivos: un renglón nuevo, una opción nueva.
 import { enZona, lista } from './util.js'
+import { esCatalogo, instruccionesCatalogo, esquemaCatalogo } from './catalogo.js'
 
+const deFicha = (n) => n.ficha.campos.filter((c) => c.tipo !== 'catalogo')
 const deIA = (n) => n.situaciones.filter((s) => !s.la_detecta_el_codigo)
 
 export function instruccionesEntender(n, ahora) {
   const g = n.negocio
-  const campos = n.ficha.campos.map((c) => {
+  const campos = deFicha(n).map((c) => {
     const base = c.como_extraer || c.pregunta || c.id
     if (c.tipo === 'opcion') return `- ${c.id}: ${base} Valores: ${c.valores.join(', ')}.`
     if (c.tipo === 'entero') return `- ${c.id}: ${base} Número entero; si da un rango, el mayor; 0 si no lo dijo.${c.id === 'cantidad' ? ` Si lo dice por ${Object.entries({ docena: 12, ...(n.precios.empaques || {}) }).map(([e, k]) => `${e} (${k})`).join(' o ')}, conviértelo al total.` : ''}`
@@ -29,23 +31,25 @@ export function instruccionesEntender(n, ahora) {
     ...deIA(n).map((s) => `- ${s.id}: ${s.descripcion}`),
     ...n.preguntas.map((q) => `- pregunta_${q.id}: ${lista(q.dice).join(' / ')}`),
     '</situaciones>',
+    ...(esCatalogo(n) ? instruccionesCatalogo(n) : []),
   ].join('\n')
 }
 
 // Sin campos que acepten null: algunos proveedores limitan cuántos puede haber por esquema.
 export function esquemaEntender(n) {
   const ficha = {}
-  for (const c of n.ficha.campos) {
+  for (const c of deFicha(n)) {
     ficha[c.id] = c.tipo === 'entero' ? { type: 'integer' } : c.tipo === 'opcion' ? { type: 'string', enum: [...c.valores.map(String), ''] } : { type: 'string' }
     if (c.tipo === 'fecha') ficha[`${c.id}_iso`] = { type: 'string' }
   }
   return {
-    type: 'object', additionalProperties: false, required: ['ficha', 'situaciones', 'tratamiento', 'notas'],
+    type: 'object', additionalProperties: false, required: ['ficha', 'situaciones', 'tratamiento', 'notas', ...(esCatalogo(n) ? ['catalogo'] : [])],
     properties: {
       ficha: { type: 'object', additionalProperties: false, required: Object.keys(ficha), properties: ficha },
       situaciones: { type: 'array', items: { type: 'string', enum: [...deIA(n).map((s) => s.id), ...n.preguntas.map((q) => `pregunta_${q.id}`)] } },
       tratamiento: { type: 'string', enum: ['tu', 'usted'] },
       notas: { type: 'string' },
+      ...(esCatalogo(n) ? { catalogo: esquemaCatalogo(n) } : {}),
     },
   }
 }
@@ -67,7 +71,7 @@ export function limpiarEntender(crudo, n) {
   }
   const validas = new Set(props.situaciones.items.enum)
   return {
-    ficha,
+    ficha, catalogo: r.catalogo,
     situaciones: [...new Set(lista(r.situaciones).filter((s) => validas.has(s)))],
     tratamiento: r.tratamiento === 'usted' ? 'usted' : 'tu',
     notas: typeof r.notas === 'string' && r.notas.trim() ? r.notas.trim().slice(0, 300) : null,

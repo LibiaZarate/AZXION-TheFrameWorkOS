@@ -1,0 +1,32 @@
+# Negocio inventado para probar «modo: catalogo».
+enlace: https://tienda.ejemplo/todo
+lineas:
+  - id: bicicletas
+    nombre: Bicicletas
+    palabras: [bici, bicicleta]
+    enlace: https://tienda.ejemplo/bicicletas
+    detalle: Se entregan armadas.
+    productos:
+      - id: bici-sierra
+        nombre: Bici Sierra
+        enlace: https://tienda.ejemplo/sierra
+        detalle: Cuadro de aluminio.
+        medidas:
+          - { nombre: Rodada 26, grupo: rodada 26, precio: 8900 }
+          - { nombre: Rodada 29, grupo: rodada 29, precio: 9900 }
+      - id: bici-urbana
+        nombre: Bici Urbana
+        medidas:
+          - { nombre: Rodada 26, grupo: rodada 26, precio: 5900 }
+          - { nombre: Rodada 29, grupo: rodada 29, precio: 6500 }
+      - { id: bici-plegable, nombre: Bici Plegable, precio: 7400 }
+  - id: cascos
+    nombre: Cascos
+    palabras: [casco]
+    productos:
+      - { id: casco-sierra, nombre: Casco Sierra, precio: 950 }
+      - { id: casco-lince, nombre: Casco Lince, precio: 1200 }
+  - id: taller
+    nombre: Taller
+    palabras: [reparación, servicio]
+    respuesta: El taller se cotiza al revisar la bici; te lo confirma la {quien_atiende}.

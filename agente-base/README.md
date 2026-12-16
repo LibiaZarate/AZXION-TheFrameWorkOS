@@ -56,19 +56,22 @@ Si un negocio necesita algo que `negocio/` no permite, se mejora **aquí, en la 
 
 Los pasos 5 y 6 también funcionan sin llave, con Claude Code en tu computadora: agrega `-- local`. Es solo para probar.
 
-## Los tres tipos de negocio que cubre
+## Los tipos de negocio que cubre
 
 | En `precios.yaml` | Para | Ejemplo |
 |---|---|---|
 | `modo: por_cantidad` | Precio por pieza, con mínimo y precio por volumen | Mayoreo, eventos, regalos |
+| `modo: catalogo` | Muchos modelos, cada uno con sus medidas y su precio (van en `catalogo.yaml`) | Muebles, ropa, equipo, refacciones |
 | `modo: lista` | Servicios o paquetes con precio fijo | Estudio, consultorio, taller |
 | `modo: no_se_da` | El precio se da en una llamada | Proyectos a la medida |
 
-Todavía no cubre: catálogos grandes con existencias, cobrar dentro del chat ni agendar directo en un calendario.
+Con `catalogo`, la IA solo reconoce qué modelo nombró la persona; el precio, la suma y las opciones más baratas las pone el código. Copia `pruebas/catalogo-de-prueba/catalogo.yaml` como punto de partida. En `ficha.yaml` agrega el dato `pedido` con `tipo: catalogo`; `linea`, `modelo`, `medida`, `piezas` y `total` son opcionales y se calculan solos (con `total` puedes calificar: `{ dato: total, minimo: 30000 }`). `{enlace}` pone la página del producto del que se habla.
+
+Todavía no cubre: confirmar existencias, cobrar dentro del chat ni agendar directo en un calendario.
 
 ## Los candados que ya vienen puestos
 
-- Un precio que no salió de `precios.yaml` no se envía.
+- Un precio que no salió de `precios.yaml` o `catalogo.yaml` no se envía.
 - La cantidad y el nombre solo se guardan si la persona los escribió.
 - Si lo que escribe la IA no pasa la revisión dos veces, sale un texto tuyo que sí contesta.
 - Cuando entra una persona, el agente se calla.

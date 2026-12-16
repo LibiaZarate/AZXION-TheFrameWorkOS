@@ -2,7 +2,7 @@
 import { cargarNegocio } from '../motor/cargar.js'
 
 const n = cargarNegocio()
-const cols = n.ficha.campos.flatMap((c) => c.tipo === 'entero' ? [[c.columna, 'integer']] : c.tipo === 'fecha' ? [[c.columna, 'text'], [`${c.columna}_iso`, 'date']] : [[c.columna, 'text']])
+const cols = n.ficha.campos.flatMap((c) => c.tipo === 'entero' || (c.tipo === 'catalogo' && ['piezas', 'total'].includes(c.id)) ? [[c.columna, 'integer']] : c.tipo === 'fecha' ? [[c.columna, 'text'], [`${c.columna}_iso`, 'date']] : [[c.columna, 'text']])
 const fijas = [['segmento', 'text'], ['estatus_agente', 'text'], ['agente_pasos', "text not null default ''"], ['bot_pausado', 'boolean not null default false'], ['entregado_at', 'text'], ['cerrado_at', 'text'], ['ultimo_seguimiento_at', 'text']]
 const usadas = new Set(fijas.map(([c]) => c).concat(['id', 'telefono', 'creado_at']))
 for (const [c] of cols) if (usadas.has(c)) { console.error(`✗ La columna «${c}» de ficha.yaml choca con una del sistema.`); process.exit(1) }

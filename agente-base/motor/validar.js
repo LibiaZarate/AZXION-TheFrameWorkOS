@@ -1,9 +1,10 @@
 // Revisa que los archivos de negocio/ se entiendan entre sí. Un archivo roto nunca llega a un cliente.
 import { lista } from './util.js'
+import { validarCatalogo, DATOS_CATALOGO } from './catalogo.js'
 
 export const MARCAS = ['saludo_dado', 'valor_dado', 'precio_dado']
-export const TIPOS = ['texto', 'entero', 'opcion', 'fecha']
-export const MODOS_PRECIO = ['por_cantidad', 'lista', 'no_se_da']
+export const TIPOS = ['texto', 'entero', 'opcion', 'fecha', 'catalogo']
+export const MODOS_PRECIO = ['por_cantidad', 'lista', 'catalogo', 'no_se_da']
 const ACCIONES = ['instruccion', 'ir_a_paso', 'responder_y_seguir', 'solo_responder', 'entregar', 'cerrar']
 const TEXTOS = ['saludo', 'valor', 'entrega', 'generico', 'nota-para-la-persona', 'soy-asistente']
 
@@ -38,6 +39,7 @@ export function validar(n) {
   for (const c of n.ficha.campos) {
     if (!/^[a-z_][a-z0-9_]*$/.test(c.columna || '')) falla('ficha.yaml', `«${c.id}»: «columna» va en minúsculas, sin espacios ni acentos`)
     if (!TIPOS.includes(c.tipo)) falla('ficha.yaml', `«${c.id}»: «tipo» debe ser ${TIPOS.join(', ')}`)
+    if (c.tipo === 'catalogo' && (n.precios.modo !== 'catalogo' || !DATOS_CATALOGO.includes(c.id))) falla('ficha.yaml', `«${c.id}»: «tipo: catalogo» solo va con «modo: catalogo» y en ${DATOS_CATALOGO.join(', ')}`)
     if (c.tipo === 'opcion' && !lista(c.valores).length) falla('ficha.yaml', `«${c.id}»: faltan «valores»`)
     if (c.pregunta && !lista(c.se_nota_si_dice).length) falla('ficha.yaml', `«${c.id}»: falta «se_nota_si_dice» (sin eso no se evita repetir la pregunta)`)
     for (const k of Object.keys(c.solo_si || {})) if (!campos.has(k)) falla('ficha.yaml', `«${c.id}.solo_si»: «${k}» no existe`)
@@ -50,7 +52,10 @@ export function validar(n) {
   // precios
   const p = n.precios
   if (!MODOS_PRECIO.includes(p.modo)) falla('precios.yaml', `«modo» debe ser ${MODOS_PRECIO.join(', ')}`)
-  if (p.modo === 'no_se_da') { if (!p.respuesta) falla('precios.yaml', 'con «no_se_da» falta «respuesta»: qué se contesta cuando preguntan el precio') } else {
+  if (p.modo === 'no_se_da') { if (!p.respuesta) falla('precios.yaml', 'con «no_se_da» falta «respuesta»: qué se contesta cuando preguntan el precio') } else if (p.modo === 'catalogo') {
+    if (n.ficha.campos.find((c) => c.id === 'pedido')?.tipo !== 'catalogo') falla('ficha.yaml', 'con «modo: catalogo» hace falta el dato «pedido» con «tipo: catalogo»')
+    validarCatalogo(n, falla)
+  } else {
     conIds('precios.yaml', p.opciones, 'opciones')
     if (!p.opciones.length) falla('precios.yaml', 'falta al menos una opción')
     for (const o of p.opciones) {

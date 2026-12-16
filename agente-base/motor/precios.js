@@ -1,7 +1,8 @@
 // Los montos SIEMPRE salen de aquí. La IA los copia; nunca hace cuentas.
-import { llenar, lista } from './util.js'
+import { llenar, lista, pesos } from './util.js'
+import { esCatalogo, leerPedido, cotizarCatalogo } from './catalogo.js'
 
-export const pesos = (x) => '$' + x.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(x) ? 0 : 2, maximumFractionDigits: 2 })
+export { pesos }
 
 // Precio por pieza para esa cantidad (con los escalones de mayoreo, si hay).
 export function unitario(opcion, q) {
@@ -29,9 +30,10 @@ function bloque(n, q, opciones) {
 
 // Qué precio toca dar:
 //   cantidad → la que pidió · minimo → pidió menos: el total del mínimo · ejemplo → no ha dicho cuántas
-//   lista → servicios o paquetes con precio fijo · null → este negocio no da precio por chat
-export function cotizar(n, ficha, { economico = false } = {}) {
+//   lista → servicios o paquetes con precio fijo · catalogo → modelos con medidas (catalogo.js) · null → este negocio no da precio por chat
+export function cotizar(n, ficha, { economico = false, catalogo } = {}) {
   const p = n.precios
+  if (esCatalogo(n)) return cotizarCatalogo(n, catalogo?.ped || leerPedido(ficha.pedido, n), { economico, cuales: catalogo?.cuales })
   if (p.modo === 'no_se_da') return null
   const barata = [...p.opciones].sort((a, b) => a.precio - b.precio)[0]
   const opciones = economico ? [barata] : p.opciones

@@ -2,7 +2,9 @@
 // No guarda ni envía nada: devuelve qué mandar y qué guardar. Por eso funciona con cualquier
 // base de datos y cualquier canal. La IA se recibe por parámetro, así las pruebas no gastan.
 import { negocioPorOmision } from './cargar.js'
-import { plano, leerFicha, fusionar, marcas as leerMarcas, aColumnas, pasosHechos, textoDe, esLead } from './ficha.js'
+import { esCatalogo } from './catalogo.js'
+import { pesos } from './precios.js'
+import { plano, leerFicha, fusionar, ponerPedido, esAgente, marcas as leerMarcas, aColumnas, pasosHechos, textoDe, esLead } from './ficha.js'
 import { instruccionesEntender, esquemaEntender, limpiarEntender } from './entender.js'
 import { segmentoDe } from './calificar.js'
 import { decidir } from './decidir.js'
@@ -12,7 +14,7 @@ import { pausado, entregado } from './seguimiento.js'
 import { llenar, norm, enZona, vacio } from './util.js'
 
 export { seguimiento } from './seguimiento.js'
-export const VERSION = '1.1.0'
+export const VERSION = '1.2.0'
 
 // entrada: { lead, mensaje, conversacion, ahora, con_traza } · opciones: { ia, negocio }
 export async function responder(entrada, { ia, negocio } = {}) {
@@ -35,11 +37,14 @@ export async function responder(entrada, { ia, negocio } = {}) {
   const ent = limpiarEntender(crudo, n)
   const textoLead = [...textoDe(entrada.conversacion, esLead), mensaje].join(' | ')
   const { ficha, cambios } = fusionar(previa, ent.ficha, mensaje, textoLead, n)
+  const catalogo = esCatalogo(n) ? ponerPedido(ficha, cambios, ent.catalogo, { mensaje, textoLead, textoAgente: textoDe(entrada.conversacion, esAgente).join(' | ') }, n) : null
   const segmento = segmentoDe(textoLead, n)
 
   // 2 · Decidir
   const marcas = leerMarcas(lead, entrada.conversacion)
-  const plan = decidir({ ficha, cambios, marcas, detectadas: ent.situaciones, segmento, ahora, mensaje, tratamiento: ent.tratamiento }, n)
+  const plan = decidir({ ficha, cambios, marcas, detectadas: ent.situaciones, segmento, ahora, mensaje, tratamiento: ent.tratamiento, catalogo }, n)
+
+  plan.dijo = textoLead
 
   // 3 y 4 · Redactar y revisar: dos intentos y, si no, el texto de respaldo
   let mensajes = null
@@ -95,6 +100,7 @@ export async function responder(entrada, { ia, negocio } = {}) {
 // Lo que recibe la persona que sigue la conversación. Lo que no se sabe sale como «—».
 function nota(n, ficha, plan, segmento, notas) {
   const v = Object.fromEntries(n.ficha.campos.map((c) => [c.id, ficha[c.id] ?? '—']))
+  if (esCatalogo(n) && ficha.total) v.total = pesos(ficha.total)
   const estatus = n.calificacion.estatus.find((e) => e.id === plan.estatus)?.nombre || 'Sin clasificar'
   return llenar(n.textos['nota-para-la-persona'], { ...v, estatus, motivo_entrega: plan.entrega.motivo.replace(/_/g, ' '), segmento: segmento ? segmento.nombre : '—', notas: notas || '—' })
 }
