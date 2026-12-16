@@ -2,6 +2,7 @@
 // el «encargo» que recibe la IA que redacta. La estrategia está en negocio/; aquí solo el mecanismo.
 import { llenar, norm, dice, lista, enZona, juntar } from './util.js'
 import { cotizar } from './precios.js'
+import { esCatalogo, leerPedido, detalles, enlaces } from './catalogo.js'
 import { cumplen, estatusDe } from './calificar.js'
 import { anotar } from './ficha.js'
 
@@ -23,6 +24,7 @@ export function variables(n, ficha, ahora) {
   const v = { negocio: g.nombre, quien_atiende: g.quien_atiende, opciones_horario: opcionesHorario(ahora, n), ...(g.variables || {}) }
   for (const [k, x] of Object.entries(ficha)) if (x != null) v[k] = x
   v.nombre_coma = ficha.nombre ? `, ${ficha.nombre}` : ''
+  if (esCatalogo(n)) v.enlace = enlaces(n, leerPedido(ficha.pedido, n))
   if (n.precios.modo === 'por_cantidad') {
     const min = cotizar(n, { ...ficha, cantidad: 1 })
     v.minimo = min.bloques[0].cantidad
@@ -31,7 +33,7 @@ export function variables(n, ficha, ahora) {
   return v
 }
 
-export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, ahora, mensaje = '', tratamiento = 'tu' }, n) {
+export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, ahora, mensaje = '', tratamiento = 'tu', catalogo = null }, n) {
   const f = n.negocio.formato
   const ctx = { ficha, segmento, ahora, n }
   const unaVez = (k) => !!campo(n, k)?.una_vez
@@ -51,6 +53,7 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
   sits.sort((a, b) => b.prioridad - a.prioridad)
   for (const x of [...sits, ...preguntas]) anotar(ficha, cambios, x.anota)
 
+  const deCatalogo = esCatalogo(n)
   const vars = variables(n, ficha, ahora)
   const propuestos = [...sits, ...preguntas].map((s) => s.estatus).filter(Boolean)
   const estatus = estatusDe(propuestos, ctx)
@@ -98,13 +101,17 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
     }
   }
 
-  // 4 · Precio: se da una vez por cantidad. Solo se repite si la cantidad cambia o si la persona lo pide de otra forma.
-  const clave = n.precios.modo === 'por_cantidad' ? (ficha.cantidad ?? 'ejemplo') : n.precios.modo
+  // 4 · Precio: se da una vez por cantidad (o por pedido). Solo se repite si eso cambia o si la persona lo pide de otra forma.
   const economico = sits.some((s) => s.ofrece === 'mas_economico')
   const pide = sits.some((s) => s.da_precio)
-  const toca = economico || pide || paso.da === 'precio' || ('cantidad' in cambios && marcas.precio_dado)
-  const precio = toca && (economico || !marcas.precios.has(String(clave))) ? cotizar(n, ficha, { economico }) : null
-  const sinPrecio = toca && n.precios.modo === 'no_se_da' && !marcas.precios.has('no_se_da')
+  // Con catálogo, nombrar un modelo o preguntar por otra línea ya es pedir su precio.
+  const nuevo = deCatalogo ? 'pedido' in cambios && (ficha.modelo || marcas.precio_dado) || catalogo?.cuales.length || catalogo?.consulta : 'cantidad' in cambios && marcas.precio_dado
+  const toca = economico || pide || paso.da === 'precio' || nuevo
+  const propuesto = deCatalogo && toca ? cotizar(n, ficha, { economico, catalogo: catalogo?.consulta ? { ped: catalogo.consulta } : catalogo }) : null
+  const clave = deCatalogo ? propuesto?.clave : n.precios.modo === 'por_cantidad' ? (ficha.cantidad ?? 'ejemplo') : n.precios.modo
+  const precio = deCatalogo ? (propuesto?.texto && (economico || pide || !marcas.precios.has(clave)) ? propuesto : null) : toca && (economico || !marcas.precios.has(String(clave))) ? cotizar(n, ficha, { economico }) : null
+  const porCotizar = propuesto?.tipo === 'cotizar' && (pide || !marcas.precios.has(clave))
+  const sinPrecio = porCotizar || toca && n.precios.modo === 'no_se_da' && !marcas.precios.has('no_se_da')
 
   // 5 · Respuestas escritas por el negocio. Si ya se mandó una, se recuerda con otras palabras en vez de copiarla.
   const respuestas = []
@@ -115,7 +122,7 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
     const va = marcas.texto_agente.includes(norm(r).slice(0, 60)) ? recordatorios : respuestas
     if (!va.includes(r)) va.push(r)
   }
-  if (sinPrecio) agrega(n.precios.respuesta)
+  if (sinPrecio) agrega(porCotizar ? propuesto.respuesta : n.precios.respuesta)
   for (const x of [...preguntas, ...sits]) if (x.responde) agrega(x.responde)
   const inicial = sits.filter((s) => s.accion === 'responder_y_seguir').map((s) => llenar(n.textos[s.texto], vars))
 
@@ -158,6 +165,7 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
     ...base, modo: 'ia', paso: paso.id,
     objetivo: precio?.tipo === 'minimo'
       ? `Explica con amabilidad que el pedido empieza desde ${precio.bloques[0].cantidad} ${n.precios.unidad.varios} (pidió ${ficha.cantidad}) y da ese total. No calcules el de ${ficha.cantidad}.`
+      : economico && deCatalogo && !precio ? 'Dile con amabilidad que lo que vio ya es de lo más accesible de esa línea y sigue con lo que toca. No des montos.'
       : economico ? 'Ofrece la opción más accesible con los montos del encargo. No repitas el presupuesto que dijo la persona.' : paso.objetivo,
     saludar: !marcas.saludo_dado && !inicial.length,
     instrucciones: [...recordatorios.map((r) => `Ya se lo habías dicho; recuérdaselo en pocas palabras: «${r}»`), ...sits.filter((s) => s.instruccion).slice(0, 3).map((s) => llenar(s.instruccion, vars))],
@@ -167,6 +175,7 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
     no_preguntar: [...n.ficha.campos.filter((c) => ficha[c.id] != null).map((c) => c.id), ...lista(n.ficha.nunca_preguntar).map((c) => c.id)],
     precio_ya_dado: marcas.precio_dado, adjuntos, adjuntos_ya_enviados: [...marcas.adjuntos].filter((a) => !adjuntos.includes(a)),
     nombre: ficha.nombre || null,
+    datos_del_producto: deCatalogo ? detalles(leerPedido(ficha.pedido, n)) : [],
     ejemplo: paso.ejemplo && precio?.tipo !== 'minimo' && !economico ? n.ejemplos[paso.ejemplo] : null,
     hechos,
   }

@@ -44,6 +44,7 @@ export function cargarNegocio(dir = DIR_NEGOCIO) {
     negocio: yaml(dir, 'negocio.yaml'),
     ficha: yaml(dir, 'ficha.yaml'),
     precios: yaml(dir, 'precios.yaml'),
+    catalogo: existsSync(join(dir, 'catalogo.yaml')) ? yaml(dir, 'catalogo.yaml') : null,
     secuencia: yaml(dir, 'secuencia.yaml'),
     situaciones: yaml(dir, 'situaciones.yaml').situaciones,
     preguntas: yaml(dir, 'preguntas.yaml').preguntas,

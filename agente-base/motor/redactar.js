@@ -3,6 +3,7 @@
 import { llenar } from './util.js'
 import { variables } from './decidir.js'
 import { plano } from './ficha.js'
+import { esCatalogo } from './catalogo.js'
 
 export function bloqueFijo(n) {
   const g = n.negocio, f = g.formato, v = variables(n, {}, 0)
@@ -23,6 +24,7 @@ export function bloqueFijo(n) {
     '- «respuestas»: cópialas tal cual.',
     ...(n.precios.modo === 'por_cantidad' && Object.keys(n.precios.empaques || {}).length ? [`- Equivalencias: ${Object.entries(n.precios.empaques).map(([e, k]) => `1 ${e} = ${k} ${n.precios.unidad.varios}`).join('; ')}. El encargo ya viene convertido.`] : []),
     '- Pregunta solo lo de «preguntar», en ese orden. Nunca preguntes lo de «no_preguntar».',
+    ...(esCatalogo(n) ? ['- «datos_del_producto»: es lo único que puedes contar de un producto, y solo si ayuda a lo que preguntó. Nombra solo modelos que vengan en el encargo o en la conversación.'] : []),
     '- «adjuntos»: menciona que lo compartes; el sistema lo envía.',
     '</como_trabajas>',
     '', '<formato_de_salida>',
@@ -36,6 +38,7 @@ export function bloqueVariable(plan, ficha, n, correcciones = []) {
     objetivo: plan.objetivo, saludar: plan.saludar, tratamiento: plan.tratamiento, instrucciones: plan.instrucciones,
     texto_inicial: plan.texto_inicial, texto_valor: plan.texto_valor, texto_precio: plan.precio?.texto || null, respuestas: plan.respuestas,
     preguntar: plan.textos_preguntas, no_preguntar: plan.no_preguntar, adjuntos: plan.adjuntos.map((a) => n.negocio.adjuntos[a]),
+    ...(plan.datos_del_producto?.length ? { datos_del_producto: plan.datos_del_producto } : {}),
   }
   const sabida = Object.fromEntries(Object.entries(ficha).filter(([, v]) => v != null))
   return [

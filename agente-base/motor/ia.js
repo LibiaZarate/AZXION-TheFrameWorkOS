@@ -75,7 +75,7 @@ export function iaSimulada(caso = {}) {
   const llamadas = { entender: 0, redactar: 0 }
   return {
     llamadas, uso: [],
-    async entender() { llamadas.entender++; return { ficha: caso.dijo || {}, situaciones: caso.situaciones || [], tratamiento: 'tu', notas: caso.notas || '' } },
+    async entender() { llamadas.entender++; return { ficha: caso.dijo || {}, situaciones: caso.situaciones || [], tratamiento: 'tu', notas: caso.notas || '', catalogo: caso.catalogo } },
     async redactar({ variable }) {
       llamadas.redactar++
       if (colas.redactar.length) return { mensajes: colas.redactar.shift() }

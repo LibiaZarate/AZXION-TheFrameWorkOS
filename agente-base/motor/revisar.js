@@ -2,6 +2,7 @@
 // que la IA entiende, para que escriba otra versión.
 import { norm, lista, escapa } from './util.js'
 import { montosEn, pesos } from './precios.js'
+import { esCatalogo, modelosInventados } from './catalogo.js'
 
 export const FALTA_VALOR = 'Primero di en una o dos líneas qué es y por qué vale (texto_valor), y después el precio.'
 const largas = (t) => [...new Set(norm(t).match(/[a-zñ]{6,}/g) || [])]
@@ -39,6 +40,8 @@ export function revisar(mensajes, plan, n, { fijo = false } = {}) {
     if (frase || (r.patron && new RegExp(r.patron).test(x))) fallas.push(r.motivo)
   }
   if (fijo) return [...new Set(fallas)]
+
+  if (esCatalogo(n)) for (const x of modelosInventados(todo, plan.dijo || '', n)) fallas.push(`Quita «${x}»: no es un modelo del catálogo.`)
 
   for (const [i, m] of mensajes.entries()) {
     if (m.split('\n').filter((l) => l.trim()).length > f.lineas_max + lista(plan.precio?.texto?.split('\n')).length + lista(plan.respuestas).length) fallas.push(`El mensaje ${i + 1} es muy largo; máximo ${f.lineas_max} líneas.`)

@@ -43,3 +43,5 @@ export function juntar(mensajes, max) {
   while (out.length > max) out.splice(-2, 2, out.at(-2) + '\n' + out.at(-1))
   return out
 }
+
+export const pesos = (x) => '$' + x.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(x) ? 0 : 2, maximumFractionDigits: 2 })

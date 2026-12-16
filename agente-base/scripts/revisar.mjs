@@ -1,6 +1,7 @@
 // npm run revisar · ¿Los archivos del negocio están bien y completos?
 import { cargarNegocio, DIR_NEGOCIO } from '../motor/cargar.js'
 import { cotizar, minimoPara, unitario, pesos } from '../motor/precios.js'
+import { leerPedido } from '../motor/catalogo.js'
 import { pendientes } from './pendientes.mjs'
 import { leerCasos } from './casos.mjs'
 
@@ -19,6 +20,12 @@ if (n.precios.modo === 'por_cantidad') {
   for (const o of n.precios.opciones) for (const e of o.desde || []) {
     const antes = unitario(o, e.cantidad - 1) * (e.cantidad - 1), ya = e.precio * e.cantidad
     if (antes > ya) console.log(`  ⚠ ${o.nombre}: ${e.cantidad - 1} cuestan ${pesos(antes)} y ${e.cantidad} cuestan ${pesos(ya)}. ¿Así lo quieres?`)
+  }
+} else if (n.precios.modo === 'catalogo') {
+  for (const l of n.catalogo.lineas) {
+    const r = cotizar(n, { pedido: l.nombre })
+    console.log(`\n  ${l.nombre}: ${r.texto ? r.texto.split('\n')[0] : `se cotiza → «${r.respuesta}»`}`)
+    for (const p of l.productos || []) console.log(`    ${cotizar(n, {}, { catalogo: { ped: leerPedido(p.nombre, n) } }).texto}`)
   }
 } else console.log(`  ${(cotizar(n, {})?.texto || n.precios.respuesta).replace(/\n/g, '\n  ')}`)
 

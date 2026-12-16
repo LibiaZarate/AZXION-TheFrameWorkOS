@@ -1,11 +1,12 @@
 // La ficha: leerla de la fila de la base, fusionar lo nuevo y recordar lo que el agente ya hizo.
 import { norm, vacio } from './util.js'
+import { actualizarPedido, leerPedido, derivados } from './catalogo.js'
 import { cantidadReal, nombreDicho } from './verificar.js'
 
 // Acepta filas planas o con { fields: … } (NocoDB y Airtable las mandan así).
 export const plano = (r) => (r && r.fields ? r.fields : r || {})
 
-const esAgente = (r) => /agente|asesor|bot|negocio/i.test(plano(r).emisor || '')
+export const esAgente = (r) => /agente|asesor|bot|negocio/i.test(plano(r).emisor || '')
 export const esLead = (r) => /lead|cliente|persona/i.test(plano(r).emisor || '')
 export const textoDe = (filas, quien) => (filas || []).filter(quien).map((r) => (plano(r).texto || '').toString())
 
@@ -21,7 +22,7 @@ export function columnas(n) {
 
 export function leerFicha(lead, n) {
   const f = plano(lead)
-  const enteros = new Set(n.ficha.campos.filter((c) => c.tipo === 'entero').map((c) => c.id))
+  const enteros = new Set(n.ficha.campos.filter((c) => c.tipo === 'entero' || ['piezas', 'total'].includes(c.id)).map((c) => c.id))
   const ficha = {}
   for (const [id, col] of Object.entries(columnas(n))) {
     const v = vacio(f[col]) ? null : f[col]
@@ -62,6 +63,16 @@ export function fusionar(previa, nuevo, mensaje, textoLead, n) {
 
 export function anotar(ficha, cambios, datos = {}) {
   for (const [k, v] of Object.entries(datos)) if (ficha[k] !== v) ficha[k] = cambios[k] = v
+}
+
+// Con catálogo: el pedido y lo que se calcula de él. Aquí sí se borra: si cambia de modelo, la medida vieja ya no vale.
+export function ponerPedido(ficha, cambios, crudo, textos, n) {
+  const r = actualizarPedido(leerPedido(ficha.pedido, n), crudo, textos, n)
+  for (const [k, v] of Object.entries(derivados(r.ped))) {
+    if ((ficha[k] ?? null) !== v && columnas(n)[k]) cambios[k] = v
+    ficha[k] = v
+  }
+  return r
 }
 
 export function aColumnas(cambios, n) {
