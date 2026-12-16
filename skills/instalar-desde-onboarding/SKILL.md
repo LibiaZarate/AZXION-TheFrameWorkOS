@@ -56,6 +56,9 @@ Sigue `skills/instalar-sistema-cliente` con las respuestas como entrevista ya he
   | Objeciones y preguntas frecuentes | `objeciones`, `faqs`, `temas_no_maneja`, `materiales` |
   | Entrega a la persona y mensaje al cliente | `pasa_cuando`, `aviso_entrega`, `dice_nombre_vendedor`, `quien_toca_lead`, `escalamiento` |
   | Seguimiento y nota que se guarda | `seguimiento_cadencia`, `seguimiento_despues`, `guardar_campos`, `perdida_seguimiento_notas` |
+  | Flujo, mensajes y ejemplos de conversación | `mensajes_actuales` (link de carpeta o documento, o mensajes pegados), `mensajes_tipo` (qué mandó) |
+
+  Antes de escribir el manual abre lo que venga en `mensajes_actuales`: de ahí salen el orden real de los mensajes, sus palabras y los ejemplos. Si el link no abre o la respuesta es anterior al 2026-12-16 (no trae el campo), pídeselo al cliente; no inventes su secuencia.
 
   Las casillas llegan como lista. Una casilla marcada por defecto **no es una decisión del cliente**: es la recomendación que aceptó. Confírmala en la llamada cuando pese, como precios, descuentos o a quién se pasa. Una objeción marcada sin respuesta en `faqs` va a la llamada; no se inventa la respuesta. Las respuestas de antes del 2026-11-26 traen `alcance_agente` y no traen estos campos: arma el manual con lo que haya y lleva el resto a la llamada.
 - Cada dato se marca **confirmado** (lo dijo el cliente) o **inferido** (lo deduje). Lo que no está, va a `memoria/estado-actual.md` como pregunta abierta para la llamada.
