@@ -1,0 +1,6 @@
+nombre: Empresa con su propio mínimo
+turnos:
+  - persona: Hola, somos una empresa y queremos un pastel para 25 personas, ¿precio?
+    dijo: { tipo_evento: empresa, cantidad: 25 }
+    situaciones: [pregunta_precio]
+    espera: { contiene: ["30", "$1,350"], no_contiene: ["$1,125"], guarda: { segmento: corporativo } }

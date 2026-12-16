@@ -1,0 +1,5 @@
+nombre: Ya no le interesa
+turnos:
+  - persona: Ya no me interesa, gracias
+    situaciones: [no_le_interesa]
+    espera: { ruta: cerrar, estatus: descartado, no_contiene: ["?"] }

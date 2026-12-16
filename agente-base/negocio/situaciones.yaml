@@ -1,0 +1,93 @@
+# QUÉ HACER CUANDO PASA ALGO. Lo que respondes tú hoy, escrito.
+#   descripcion   cómo la reconoce la IA
+#   prioridad     si pasan dos a la vez, manda la mayor
+#   accion        instruccion         le da una indicación a la IA
+#                 ir_a_paso           salta a un paso de secuencia.yaml
+#                 responder_y_seguir  manda un texto y sigue con lo que tocaba
+#                 solo_responder      manda un texto y se detiene
+#                 entregar            la pasa a una persona (inmediata: true → sin pedir más datos)
+#                 cerrar              se despide y termina
+#   da_precio: true              en este turno se da el precio
+#   ofrece: mas_economico        da la opción más barata
+#   sin_preguntar: true          en este turno no se pregunta nada
+#   responde                     una frase corta que sale tal cual
+#   la_detecta_el_codigo         no la decide la IA, se calcula con los datos
+#   si_se_repite                 qué cambia la segunda vez
+
+situaciones:
+  - id: pide_persona
+    descripcion: Pide hablar con una persona, o que le llamen ya.
+    prioridad: 100
+    accion: entregar
+    inmediata: true
+  - id: queja
+    descripcion: Se queja de un pedido, de un retraso o del trato.
+    prioridad: 95
+    accion: entregar
+    inmediata: true
+    texto: queja
+  - id: no_le_interesa
+    descripcion: Dice claro que ya no le interesa o que no le escriban más.
+    prioridad: 90
+    accion: cerrar
+    texto: despedida
+    estatus: descartado
+  - id: es_proveedor
+    descripcion: Quiere vendernos algo o busca trabajo.
+    prioridad: 85
+    accion: solo_responder
+    texto: proveedor
+    estatus: descartado
+  - id: pregunta_si_es_bot
+    descripcion: Pregunta si habla con un robot, una IA o una persona.
+    prioridad: 70
+    accion: responder_y_seguir
+    texto: soy-asistente
+  - id: menos_del_minimo
+    descripcion: Pide menos de lo que se vende.
+    la_detecta_el_codigo:
+      - { dato: cantidad, menos_del_minimo: true }
+    prioridad: 60
+    accion: ir_a_paso
+    paso: precio
+    estatus: por_revisar
+  - id: urgente
+    descripcion: Lo necesita en menos días de los que tomamos.
+    la_detecta_el_codigo:
+      - { dato: fecha_evento, en_dias_max: 4 }
+    prioridad: 55
+    accion: instruccion
+    instruccion: Di que trabajamos con 5 días de anticipación y que la {quien_atiende} le confirma si alcanza. No prometas la fecha.
+  - id: pide_descuento
+    descripcion: Pide un descuento, una rebaja o que se respete otro precio.
+    prioridad: 52
+    accion: instruccion
+    responde: Por ahora no manejamos descuentos.
+    instruccion: No discutas ni des explicaciones sobre el descuento. Sigue con lo que toca.
+  - id: le_parece_caro
+    descripcion: Dice que está caro o que se sale de lo que pensaba gastar.
+    prioridad: 50
+    accion: instruccion
+    instruccion: Reconoce lo que dijo sin discutir. No ofrezcas descuentos.
+    ofrece: mas_economico
+    si_se_repite:
+      accion: entregar
+      ofrece: null
+  - id: pregunta_precio
+    descripcion: Pregunta cuánto cuesta, o pide precio o cotización.
+    prioridad: 40
+    accion: ir_a_paso
+    paso: precio
+    da_precio: true
+  - id: lo_va_a_pensar
+    descripcion: Dice que lo va a pensar, a consultar o que luego avisa.
+    prioridad: 30
+    accion: instruccion
+    instruccion: Respeta su tiempo. Ofrece resolver una duda y no presiones.
+    sin_preguntar: true
+  - id: fuera_de_tema
+    descripcion: Habla de algo que no tiene nada que ver con el negocio.
+    prioridad: 10
+    accion: solo_responder
+    texto: fuera-de-tema
+    ignorar_si_habla_del_negocio: true

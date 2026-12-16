@@ -1,0 +1,5 @@
+nombre: Hace tres preguntas juntas
+turnos:
+  - persona: ¿Entregan a domicilio, qué incluye y cómo se paga?
+    situaciones: [pregunta_entregan, pregunta_que_incluye, pregunta_forma_de_pago]
+    espera: { ruta: responder, contiene: [entregamos, relleno, "50%"] }

@@ -1,0 +1,10 @@
+nombre: Pide menos del mínimo
+turnos:
+  - persona: Quiero uno para 10 personas, ¿en cuánto sale?
+    dijo: { cantidad: 10 }
+    situaciones: [pregunta_precio]
+    espera:
+      ruta: responder
+      contiene: ["20", "$900"]
+      no_contiene: ["$450"]
+      estatus: por_revisar

@@ -38,6 +38,11 @@ REQUIRED = [
     "skills/curacion-de-datos/SKILL.md",
     "skills/arquitecto-comercial/SKILL.md",
     "skills/arte-del-seguimiento/SKILL.md",
+    "skills/crear-agente/SKILL.md",
+    "agente-base/README.md",
+    "agente-base/CONTRATO.md",
+    "agente-base/motor/index.js",
+    "agente-base/negocio/negocio.yaml",
     "infraestructura/supabase/05-comercial.sql",
     "infraestructura/supabase/06-migracion-comercial-v2.sql",
 ]

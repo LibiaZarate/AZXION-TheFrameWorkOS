@@ -1,0 +1,5 @@
+nombre: Pregunta si es un robot
+turnos:
+  - persona: ¿Eres un robot?
+    situaciones: [pregunta_si_es_bot]
+    espera: { ruta: responder, contiene: [asistente virtual] }

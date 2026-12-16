@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Probar el agente</title>
+<style>
+:root{--fondo:#f6f5f2;--hoja:#fff;--tinta:#1d1d1b;--suave:#6b6a65;--linea:#e2e0da;--suya:#dcefe0;--acento:#1f6b45}
+@media(prefers-color-scheme:dark){:root{--fondo:#171715;--hoja:#21211e;--tinta:#eeece6;--suave:#a3a199;--linea:#37362f;--suya:#24402f;--acento:#7fcaa0}}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) 320px;font:16px/1.45 system-ui,sans-serif;background:var(--fondo);color:var(--tinta)}
+main{display:flex;flex-direction:column;min-height:0}header{padding:14px 20px;border-bottom:1px solid var(--linea);display:flex;justify-content:space-between;gap:12px;align-items:center}
+h1{font-size:17px;margin:0}h2{font-size:14px;margin:0 0 8px;color:var(--suave);font-weight:600}
+#charla{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:76%;padding:9px 13px;border-radius:12px;background:var(--hoja);border:1px solid var(--linea);white-space:pre-wrap;overflow-wrap:anywhere}.m.yo{align-self:flex-end;background:var(--suya);border-color:transparent}
+.nota{align-self:center;color:var(--suave);font-size:14px;text-align:center;white-space:pre-wrap;max-width:80%}
+form{display:flex;gap:8px;padding:14px 20px;border-top:1px solid var(--linea)}input{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--linea);border-radius:8px;background:var(--hoja);color:inherit}
+button{font:inherit;padding:10px 16px;border-radius:8px;border:1px solid var(--linea);background:var(--hoja);color:inherit;cursor:pointer}form button{background:var(--acento);color:var(--fondo);border-color:transparent}button:disabled{opacity:.5}
+:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+aside{border-left:1px solid var(--linea);padding:20px;overflow:auto}section{margin-bottom:24px}dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}dt{color:var(--suave)}dd{margin:0;text-align:right;overflow-wrap:anywhere}
+ul{margin:0;padding-left:18px;font-size:14px}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}aside{border-left:0;border-top:1px solid var(--linea);max-height:34dvh}}
+</style></head><body>
+<main><header><h1 id="nombre">Probar el agente</h1><button id="otra" type="button">Empezar otra</button></header>
+<div id="charla" aria-live="polite"></div>
+<form><input id="texto" aria-label="Escribe como si fueras el cliente" placeholder="Escribe como si fueras el cliente" autocomplete="off"><button>Enviar</button></form></main>
+<aside><section><h2>Lo que ya sabe</h2><dl id="ficha"></dl></section><section><h2>Qué decidió</h2><dl id="plan"></dl></section><section id="cajarev" hidden><h2>Qué corrigió la revisión</h2><ul id="rev"></ul></section></aside>
+<script>
+const $=(i)=>document.getElementById(i),pon=(p,t,c)=>{const e=document.createElement(p);e.textContent=t;if(c)e.className=c;return e}
+let lead={},conv=[],info={campos:[],estatus:[]},ocupado=false
+const pide=(u,b)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error);return d})
+const burbuja=(t,c)=>{const e=pon('div',t,c);$('charla').append(e);e.scrollIntoView({block:'end'});return e}
+const tabla=(id,f)=>$(id).replaceChildren(...f.flatMap(([a,b])=>[pon('dt',a),pon('dd',b||'—')]))
+const pinta=()=>tabla('ficha',info.campos.map(c=>[c.id.replace(/_/g,' '),lead[c.columna]]))
+function limpia(){lead={};conv=[];$('charla').replaceChildren();tabla('plan',[]);$('cajarev').hidden=true;pinta();$('texto').focus()}
+pide('/info',{}).then(d=>{info=d;$('nombre').textContent='Probar a '+d.nombre;pinta()}).catch(e=>burbuja(e.message,'nota'))
+$('otra').onclick=()=>{if(!ocupado)limpia()}
+document.querySelector('form').onsubmit=async(ev)=>{ev.preventDefault();const t=$('texto').value.trim();if(!t||ocupado)return
+ocupado=true;$('texto').value='';burbuja(t,'m yo');const espera=burbuja('Escribiendo…','nota')
+try{const d=await pide('/agente',{lead,mensaje:t,conversacion:conv});espera.remove()
+conv.push({emisor:'lead',texto:t,ts:new Date().toISOString()})
+for(const m of d.mensajes){burbuja(m,'m');conv.push({emisor:'agente',texto:m,ts:new Date().toISOString()})}
+for(const a of d.adjuntos||[])burbuja('Aquí se enviaría: '+a,'nota')
+if(d.entrega?.nota)burbuja('Pasa a una persona, con esta nota:\n'+d.entrega.nota,'nota')
+if(d.ruta==='ya_entregado')burbuja('El agente ya no contesta: la conversación la tiene una persona.','nota')
+Object.assign(lead,d.guardar);pinta()
+tabla('plan',[['resultado',d.ruta],['paso',(d.paso||'').replace(/_/g,' ')],['situación',(d.situaciones||[]).join(', ').replace(/_/g,' ')],['estatus',info.estatus.find(e=>e.id===d.estatus)?.nombre],['tardó',d.uso?(d.uso.ms/1000).toFixed(1)+' s':'']])
+$('cajarev').hidden=!d.revision?.length;$('rev').replaceChildren(...(d.revision||[]).map(x=>pon('li',x)))
+}catch(e){espera.textContent=e.message}ocupado=false;$('texto').focus()}
+</script></body></html>

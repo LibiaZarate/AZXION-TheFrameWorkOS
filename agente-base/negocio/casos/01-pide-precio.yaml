@@ -1,0 +1,26 @@
+# CONVERSACIONES DE EXAMEN. Cada turno: lo que escribe la persona y lo que tiene que pasar.
+#   dijo / situaciones   lo que la IA debería entender (en las pruebas sin IA se usa esto)
+#   espera               ruta · paso · contiene · no_contiene · guarda · estatus
+nombre: Pide precio con cantidad y termina en llamada
+turnos:
+  - persona: Hola, ¿cuánto cuesta un pastel para 50 personas?
+    dijo: { cantidad: 50 }
+    situaciones: [pregunta_precio]
+    espera:
+      ruta: responder
+      paso: precio
+      contiene: ["$2,000", "$2,750"]
+      guarda: { porciones: 50 }
+      estatus: interesado
+  - persona: Soy Ana, es para el cumpleaños de mi hija
+    dijo: { nombre: Ana, tipo_evento: familiar }
+    espera:
+      ruta: responder
+      no_contiene: ["$", "cuántas personas"]
+      guarda: { nombre: Ana, segmento: infantil }
+  - persona: el 20 de marzo de 2027, de unicornios
+    dijo: { fecha_evento: 20 de marzo, fecha_evento_iso: "2027-03-20", idea: unicornios }
+    espera: { ruta: responder, paso: llamada, contiene: ["?"] }
+  - persona: mañana en la mañana está bien
+    dijo: { horario_llamada: mañana en la mañana }
+    espera: { ruta: entregar, estatus: caliente, contiene: [pastelera] }

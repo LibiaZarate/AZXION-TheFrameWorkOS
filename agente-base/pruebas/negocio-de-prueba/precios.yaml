@@ -1,0 +1,34 @@
+# LOS PRECIOS. La IA nunca hace cuentas: el código multiplica con estos números.
+#   modo: por_cantidad → precio por pieza × cuántas pide
+#         lista        → servicios o paquetes con precio fijo
+#         no_se_da     → no se da precio por chat (entonces solo hace falta «respuesta»)
+modo: por_cantidad
+
+unidad:
+  uno: porción
+  varios: porciones
+  otras: [personas, invitados, invitadas]   # otras formas en que la gente lo dice
+
+cantidades:
+  minimo: 20
+  minimo_por_ruta: { empresa: 30 }
+  ejemplo: 50                     # el total que se da si todavía no dice cuántas
+
+opciones:
+  - id: clasico
+    nombre: Pastel clásico
+    precio: 45
+    desde:                        # precio por volumen
+      - { cantidad: 50, precio: 40 }
+  - id: premium
+    nombre: Pastel con relleno premium
+    precio: 60
+    desde:
+      - { cantidad: 50, precio: 55 }
+
+empaques: {}                      # por ejemplo: { caja: 6 } si la gente pide «2 cajas»
+
+# Cómo se escribe. Entre llaves va lo que llena el código.
+como_se_dice:
+  linea: "Para {cantidad} {unidad}: {opciones}."
+  opcion: "{nombre}, {total}"
