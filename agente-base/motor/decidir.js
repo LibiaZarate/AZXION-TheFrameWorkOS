@@ -1,0 +1,182 @@
+// Paso 2 · Decidir (código, sin IA). Con la ficha y lo que ya se hizo, elige qué toca y arma
+// el «encargo» que recibe la IA que redacta. La estrategia está en negocio/; aquí solo el mecanismo.
+import { llenar, norm, dice, lista, enZona, juntar } from './util.js'
+import { cotizar } from './precios.js'
+import { cumplen, estatusDe } from './calificar.js'
+import { anotar } from './ficha.js'
+
+const campo = (n, id) => n.ficha.campos.find((c) => c.id === id)
+
+// Horarios que se ofrecen para la llamada o visita, según el día y la hora del negocio.
+export function opcionesHorario(ahora, n) {
+  const c = n.negocio.cita
+  if (!c) return ''
+  const { h, dia } = enZona(ahora, n.negocio.zona_horaria)
+  const tarde = h >= c.corte_hora
+  if (dia === 0 || dia === 6 || (dia === 5 && tarde)) return c.opciones.fin_de_semana
+  if (dia === 5) return c.opciones.viernes_temprano
+  return tarde ? c.opciones.tarde : c.opciones.temprano
+}
+
+export function variables(n, ficha, ahora) {
+  const g = n.negocio
+  const v = { negocio: g.nombre, quien_atiende: g.quien_atiende, opciones_horario: opcionesHorario(ahora, n), ...(g.variables || {}) }
+  for (const [k, x] of Object.entries(ficha)) if (x != null) v[k] = x
+  v.nombre_coma = ficha.nombre ? `, ${ficha.nombre}` : ''
+  if (n.precios.modo === 'por_cantidad') {
+    const min = cotizar(n, { ...ficha, cantidad: 1 })
+    v.minimo = min.bloques[0].cantidad
+    v.precio_minimo = min.texto
+  }
+  return v
+}
+
+export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, ahora, mensaje = '', tratamiento = 'tu' }, n) {
+  const f = n.negocio.formato
+  const ctx = { ficha, segmento, ahora, n }
+  const unaVez = (k) => !!campo(n, k)?.una_vez
+  const tiene = (k) => (k in marcas && typeof marcas[k] === 'boolean' ? marcas[k] : ficha[k] != null)
+  const aplica = (k) => Object.entries(campo(n, k)?.solo_si || {}).every(([d, v]) => ficha[d] === v)
+  // Resuelto: ya se tiene, no aplica, o se preguntó una vez y es de los que no se insisten.
+  const resuelto = (k) => tiene(k) || (campo(n, k) && (!aplica(k) || (unaVez(k) && marcas.preguntados.has(k))))
+
+  // 1 · Situaciones: las que entendió la IA y las que calcula el código, de mayor a menor prioridad.
+  let sits = n.situaciones.filter((s) => (s.la_detecta_el_codigo ? cumplen(s.la_detecta_el_codigo, ctx) : detectadas.includes(s.id)))
+  const preguntas = n.preguntas.filter((q) => detectadas.includes(`pregunta_${q.id}`))
+  // Un mensaje que trae datos o habla del negocio nunca es «fuera de tema».
+  const delNegocio = Object.keys(cambios).length || preguntas.length || lista(n.negocio.palabras_del_negocio).some((p) => dice(mensaje, p))
+  if (delNegocio) sits = sits.filter((s) => !s.ignorar_si_habla_del_negocio)
+  // Segunda vez que pasa lo mismo: cambia la respuesta, salvo que la persona siga preguntando.
+  sits = sits.map((s) => (s.si_se_repite && marcas.situaciones.has(s.id) && !mensaje.includes('?') ? { ...s, ...s.si_se_repite } : s))
+  sits.sort((a, b) => b.prioridad - a.prioridad)
+  for (const x of [...sits, ...preguntas]) anotar(ficha, cambios, x.anota)
+
+  const vars = variables(n, ficha, ahora)
+  const propuestos = [...sits, ...preguntas].map((s) => s.estatus).filter(Boolean)
+  const estatus = estatusDe(propuestos, ctx)
+  const recordar = sits.filter((s) => s.si_se_repite).map((s) => `sit:${s.id}`)
+  const base = { situaciones: sits.map((s) => s.id), preguntas_frecuentes: preguntas.map((q) => q.id), estatus, tratamiento }
+  const principal = sits[0]
+
+  if (principal?.accion === 'cerrar' || principal?.accion === 'solo_responder') {
+    const cierra = principal.accion === 'cerrar'
+    return { ...base, estatus: cierra ? principal.estatus || estatus : estatus, modo: 'fijo', paso: cierra ? 'cierre' : principal.id, cierra, mensajes: [llenar(n.textos[principal.texto], vars)], hechos: ['saludo', ...recordar] }
+  }
+
+  // 2 · ¿Pasa a una persona? Nunca sin los datos mínimos (se piden una vez más), salvo que sea inmediato.
+  const ent = n.calificacion.entrega
+  const minimos = lista(ent.datos_minimos).filter((k) => ficha[k] == null && !marcas.minimos.has(k))
+  const entrega = sits.find((s) => s.accion === 'entregar')
+  const entregar = (motivo) => {
+    const horario = n.negocio.cita && ficha[n.negocio.cita.dato]
+    const frase = horario && n.textos['entrega-horario'] ? ' ' + llenar(n.textos['entrega-horario'], { ...vars, horario }) : ''
+    const propio = sits.find((s) => s.accion === 'entregar' && s.texto) // una queja lleva su disculpa aunque también pida a una persona
+    const mensajes = [propio && llenar(n.textos[propio.texto], vars), llenar(n.textos.entrega, vars) + frase].filter(Boolean)
+    return { ...base, modo: 'fijo', paso: 'entrega', entrega: { si: true, motivo }, mensajes: juntar(mensajes, f.mensajes_max), hechos: ['saludo', 'entrega', ...recordar] }
+  }
+  let paso
+  const preEntrega = (pide) => ({ id: 'antes_de_entregar', objetivo: `Antes de pasarla con su ${n.negocio.quien_atiende}, consigue lo que falta.`, pide })
+  if (entrega) {
+    const faltan = entrega.inmediata ? [] : [...new Set([...minimos, ...lista(entrega.pide).filter((k) => !resuelto(k) && !marcas.minimos.has(k))])]
+    if (!faltan.length) return entregar(entrega.id)
+    paso = preEntrega(faltan)
+  } else if (lista(ent.estatus).includes(estatus) && lista(ent.cuando_tenga).every(resuelto)) {
+    if (!minimos.length) return entregar(estatus)
+    paso = preEntrega(minimos)
+  }
+
+  // 3 · El paso: el primero sin terminar, salvo que una situación mande a otro o uno se pueda adelantar.
+  if (!paso) {
+    const abierto = (p) => p.id !== 'entrega' && !lista(p.listo_si).every(resuelto)
+    const pendientes = n.secuencia.pasos.filter((p) => abierto(p) && lista(p.requiere).every(tiene))
+    const enviado = sits.filter((s) => s.accion === 'ir_a_paso').map((s) => ({ s, p: n.secuencia.pasos.find((p) => p.id === s.paso) })).find(({ p }) => abierto(p))
+    paso = enviado ? { ...enviado.p, ...(enviado.s.pide ? { pide: enviado.s.pide } : {}) }
+      : pendientes.find((p) => p.adelantar_si && p.adelantar_si.every(tiene)) || pendientes[0]
+    if (!paso) {
+      if (!minimos.length) return entregar('completo')
+      paso = preEntrega(minimos)
+    }
+  }
+
+  // 4 · Precio: se da una vez por cantidad. Solo se repite si la cantidad cambia o si la persona lo pide de otra forma.
+  const clave = n.precios.modo === 'por_cantidad' ? (ficha.cantidad ?? 'ejemplo') : n.precios.modo
+  const economico = sits.some((s) => s.ofrece === 'mas_economico')
+  const pide = sits.some((s) => s.da_precio)
+  const toca = economico || pide || paso.da === 'precio' || ('cantidad' in cambios && marcas.precio_dado)
+  const precio = toca && (economico || !marcas.precios.has(String(clave))) ? cotizar(n, ficha, { economico }) : null
+  const sinPrecio = toca && n.precios.modo === 'no_se_da' && !marcas.precios.has('no_se_da')
+
+  // 5 · Respuestas escritas por el negocio. Si ya se mandó una, se recuerda con otras palabras en vez de copiarla.
+  const respuestas = []
+  const recordatorios = []
+  const agrega = (t) => {
+    const r = llenar(t, vars)
+    if (!r) return
+    const va = marcas.texto_agente.includes(norm(r).slice(0, 60)) ? recordatorios : respuestas
+    if (!va.includes(r)) va.push(r)
+  }
+  if (sinPrecio) agrega(n.precios.respuesta)
+  for (const x of [...preguntas, ...sits]) if (x.responde) agrega(x.responde)
+  const inicial = sits.filter((s) => s.accion === 'responder_y_seguir').map((s) => llenar(n.textos[s.texto], vars))
+
+  // 6 · Valor: qué es y por qué vale, antes del primer precio.
+  const llevaValor = !marcas.valor_dado && (!!precio || paso.da === 'valor' || !marcas.saludo_dado)
+  const ruta = ficha[n.ficha.dato_ruta]
+  const valor = llevaValor ? llenar(n.textos[`valor-${ruta}`] || n.textos.valor, vars) : null
+
+  // 7 · Qué preguntar. Primero lo que siempre va primero; nunca lo que ya se sabe.
+  const yaPregunta = (id) => lista(campo(n, id)?.se_nota_si_dice).some((x) => norm([...inicial, ...respuestas].join(' ')).includes(norm(x)))
+  const contexto = Object.keys(cambios).length > 0
+  const pedidos = paso.pide_con_contexto && contexto ? paso.pide_con_contexto : lista(paso.pide)
+  const insiste = paso.id === 'antes_de_entregar'
+  const candidatos = insiste ? pedidos : [...lista(n.secuencia.siempre_primero), ...pedidos]
+  const cupo = f.preguntas_max - ([...inicial, ...respuestas].join(' ').match(/\?/g) || []).length
+  const sePuede = (k) => {
+    const c = campo(n, k)
+    if (!c?.pregunta || ficha[k] != null || !aplica(k) || yaPregunta(k)) return false
+    if (c.solo_despues_de_precio && !marcas.precio_dado && !precio) return false
+    return insiste || !(c.una_vez && marcas.preguntados.has(k))
+  }
+  let posibles = [...new Set(candidatos)].filter(sePuede)
+  // Si en este paso ya no hay qué preguntar, se toma la del siguiente: la plática no se queda sin rumbo.
+  const yaVa = (k) => tiene(k) || (k === 'precio_dado' && !!precio) || (k === 'valor_dado' && !!valor)
+  for (const p of posibles.length ? [] : n.secuencia.pasos) if (!posibles.length && lista(p.requiere).every(yaVa)) posibles = lista(p.pide).filter(sePuede)
+  if (sits.some((s) => s.sin_preguntar)) posibles = []
+  const preguntar = posibles.slice(0, Math.max(0, Math.min(cupo, f.preguntas_por_turno ?? f.preguntas_max)))
+
+  // 8 · Archivos: cada uno una vez, salvo que la persona lo pida.
+  const pedidosAdj = new Set([...sits, ...preguntas].flatMap((s) => lista(s.adjuntos)))
+  const adjuntos = [...new Set([...lista(paso.adjuntos), ...pedidosAdj])].filter((a) => pedidosAdj.has(a) || !marcas.adjuntos.has(a))
+
+  const hechos = ['saludo', ...recordar]
+  if (valor) hechos.push('valor')
+  if (precio || sinPrecio) hechos.push(`precio:${clave}`)
+  for (const a of adjuntos) hechos.push(`adj:${a}`)
+  for (const k of preguntar) hechos.push(`preg:${k}`, ...(insiste ? [`min:${k}`] : []))
+
+  const plan = {
+    ...base, modo: 'ia', paso: paso.id,
+    objetivo: precio?.tipo === 'minimo'
+      ? `Explica con amabilidad que el pedido empieza desde ${precio.bloques[0].cantidad} ${n.precios.unidad.varios} (pidió ${ficha.cantidad}) y da ese total. No calcules el de ${ficha.cantidad}.`
+      : economico ? 'Ofrece la opción más accesible con los montos del encargo. No repitas el presupuesto que dijo la persona.' : paso.objetivo,
+    saludar: !marcas.saludo_dado && !inicial.length,
+    instrucciones: [...recordatorios.map((r) => `Ya se lo habías dicho; recuérdaselo en pocas palabras: «${r}»`), ...sits.filter((s) => s.instruccion).slice(0, 3).map((s) => llenar(s.instruccion, vars))],
+    recordatorios,
+    texto_inicial: inicial, texto_valor: valor, precio, respuestas, preguntar,
+    textos_preguntas: preguntar.map((k) => ({ dato: k, pregunta: llenar(campo(n, k).pregunta, vars) })),
+    no_preguntar: [...n.ficha.campos.filter((c) => ficha[c.id] != null).map((c) => c.id), ...lista(n.ficha.nunca_preguntar).map((c) => c.id)],
+    precio_ya_dado: marcas.precio_dado, adjuntos, adjuntos_ya_enviados: [...marcas.adjuntos].filter((a) => !adjuntos.includes(a)),
+    nombre: ficha.nombre || null,
+    ejemplo: paso.ejemplo && precio?.tipo !== 'minimo' && !economico ? n.ejemplos[paso.ejemplo] : null,
+    hechos,
+  }
+  plan.respaldo = respaldo(plan, n, vars)
+  return plan
+}
+
+// Si la IA falla dos veces sale esto: textos del negocio, con todo lo que tocaba decir.
+function respaldo(plan, n, vars) {
+  const primero = [plan.saludar && llenar(n.textos.saludo, vars), ...plan.texto_inicial, plan.texto_valor].filter(Boolean).join('\n')
+  const out = [primero, plan.precio?.texto, ...plan.recordatorios, ...plan.respuestas, plan.textos_preguntas.map((p) => p.pregunta).join(' ')].filter(Boolean)
+  return juntar(out.length ? out : [llenar(n.textos.generico, vars)], n.negocio.formato.mensajes_max)
+}

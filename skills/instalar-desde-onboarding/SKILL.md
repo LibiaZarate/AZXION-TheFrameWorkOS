@@ -42,7 +42,7 @@ Sigue `skills/instalar-sistema-cliente` con las respuestas como entrevista ya he
 
 - `CLAUDE.md` §1 y `client.config.yaml` (negocio, ICP, oferta, estrella polar, evento de revenue, adopción).
 - Arquitectura comercial: etapas con sus señales (`etapas_senales`), calificación, cuándo entra una persona (`escalamiento`, `quien_toca_lead`), objeciones y FAQs (`faqs`), promesas prohibidas (`promesas_limites`, `valores_no_negociables`), cadencia (`perdida_seguimiento`).
-- **Manual del asistente** (`cerebro/` y `config/catalogo.config.js`), con la misma forma que el manual de Círculo (Kenia, 2026-11-25). Cada sección sale de un bloque del formulario:
+- **Manual del asistente** (`cerebro/` y `config/catalogo.config.js`). Cada sección sale de un bloque del formulario:
 
   | Sección del manual | Campos del formulario |
   |---|---|
@@ -85,6 +85,8 @@ Corre `npm install && npm test && npm run build`. Si algo falla, no subas.
 | 4 · Contesta todo | `config/piloto.config.js`: `nivel: 4`, `pasaAPersona` = `automatico.pasa_a_persona`, `canales` (todos los que tenga), `arranquePct`, **`activo: false`**; manual completo en `config/catalogo.config.js` (`agente`, `catalogo`, `faqs`) | Sí |
 
 Los niveles 3 y 4 **nunca se encienden en la instalación.** Anota en `memoria/estado-actual.md` el nivel elegido y la fecha propuesta para activarlo. Es el extra de piloto automático de la oferta: confirma que esté vendido antes de configurarlo.
+
+**¿Vende con cantidades, mínimos, objeciones o paso a una persona?** Entonces el piloto del panel se queda corto: usa `skills/crear-agente`, que crea el agente completo en `agente/` del repo del cliente desde `agente-base/`. Los dos no contestan el mismo canal a la vez: con el agente completo, el piloto se queda en `activo: false`.
 
 ### Activación (en llamada, después de una semana de ver sus datos)
 

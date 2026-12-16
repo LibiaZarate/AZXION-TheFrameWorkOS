@@ -1,0 +1,24 @@
+# CÓMO SE ORDENAN LAS PERSONAS. Se lee de arriba a abajo: gana el primero que se cumpla.
+# Cada grupo de «si_cumple» lleva condiciones que deben cumplirse todas; basta con un grupo.
+#   condiciones: minimo · menos_de · es · falta · en_dias_max (fechas)
+
+estatus:
+  - id: descartado
+    nombre: Descartado            # solo llega aquí por una situación
+  - id: caliente
+    nombre: Caliente
+    si_cumple:
+      - [{ dato: cantidad, minimo: 100 }, { dato: fecha_evento }]
+      - [{ dato: horario_llamada }]
+  - id: interesado
+    nombre: Interesado
+    si_cumple:
+      - [{ dato: cantidad, minimo: 20 }]
+  - id: por_revisar
+    nombre: Por revisar
+
+# Cuándo se pasa a una persona (además de las situaciones con «accion: entregar»).
+entrega:
+  datos_minimos: [nombre, cantidad]   # se piden una vez más si faltan
+  estatus: [caliente]                 # con este estatus…
+  cuando_tenga: [horario_llamada]     # …y estos datos, pasa sola

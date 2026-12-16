@@ -1,0 +1,12 @@
+nombre: Le parece caro dos veces
+turnos:
+  - persona: ¿Precio para 60 personas? Soy Luis
+    dijo: { cantidad: 60, nombre: Luis }
+    situaciones: [pregunta_precio]
+    espera: { contiene: ["$2,400", "$3,300"] }
+  - persona: uy, está muy caro
+    situaciones: [le_parece_caro]
+    espera: { ruta: responder, contiene: ["$2,400"], no_contiene: ["$3,300", descuento] }
+  - persona: sigue siendo caro
+    situaciones: [le_parece_caro]
+    espera: { ruta: entregar }

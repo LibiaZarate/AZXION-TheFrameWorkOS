@@ -1,0 +1,44 @@
+# QUIÉN ES EL NEGOCIO. Todo lo de esta carpeta es un EJEMPLO ficticio: cámbialo completo.
+
+# ejemplo → el agente NO contesta a clientes reales · listo → ya puede contestar
+estado: ejemplo
+version: "1"                      # súbele uno cada vez que cambies algo de esta carpeta
+
+nombre: Pastelería Ejemplo
+que_vende: pasteles personalizados para fiestas y eventos
+quien_atiende: pastelera          # a quién se le pasa la conversación
+zona_horaria: America/Mexico_City
+
+# Palabras que hablan del negocio. Sirven para no tratar como «fuera de tema» algo que sí importa.
+palabras_del_negocio: [pastel, porciones, sabor, relleno, diseño, evento, fiesta, entrega, anticipo]
+
+formato:                          # topes por respuesta. WhatsApp puede cobrar cada mensaje: menos es mejor
+  mensajes_max: 2
+  lineas_max: 5
+  preguntas_max: 2
+  preguntas_por_turno: 1
+  emojis_max: 1
+
+# La cita o llamada que se ofrece. Si tu negocio no agenda, borra este bloque.
+cita:
+  dato: horario_llamada
+  corte_hora: 15                  # desde esta hora ya no se ofrece «hoy»
+  opciones:
+    temprano: hoy en la tarde o mañana
+    tarde: mañana en la mañana o en la tarde
+    viernes_temprano: hoy en la tarde o el lunes
+    fin_de_semana: el lunes en la mañana o en la tarde
+
+# Archivos que puede mandar. El enlace real vive en quien envía los mensajes.
+adjuntos:
+  catalogo: el catálogo con fotos de pasteles
+
+seguimientos:
+  activos: true
+  maximo_por_persona: 2
+  desde_hora: 10
+  hasta_hora: 19
+  lista:
+    - { despues_horas: 20, texto: seguimiento-1 }
+    # Después de 24 horas WhatsApp solo deja mandar plantillas aprobadas: aquí va su nombre.
+    - { despues_horas: 72, texto: seguimiento-2, plantilla: seguimiento_dos }

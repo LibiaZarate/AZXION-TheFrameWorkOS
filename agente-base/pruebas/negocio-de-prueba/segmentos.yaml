@@ -1,0 +1,5 @@
+# DE QUÉ TIPO DE CLIENTE SE TRATA. Se deduce de sus palabras; si no lo dijo, queda vacío.
+segmentos:
+  - { id: boda, nombre: Boda, prioridad: alta, palabras: [boda, me caso, novia, novio] }
+  - { id: corporativo, nombre: Evento de empresa, prioridad: alta, palabras: [empresa, oficina, corporativo, aniversario de la empresa] }
+  - { id: infantil, nombre: Fiesta infantil, prioridad: media, palabras: [cumpleaños de mi hija, cumpleaños de mi hijo, bautizo, baby shower, piñata] }

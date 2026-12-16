@@ -1,0 +1,20 @@
+# LO QUE NUNCA SE DICE. Si aparece una de estas frases, el mensaje no sale y se escribe otro.
+#   motivo    lo lee la IA: escríbelo como una instrucción
+#   excepto   frases que sí se permiten aunque contengan lo prohibido
+reglas:
+  - id: descuentos
+    motivo: No ofrezcas descuentos ni promociones.
+    frases: [descuento, promocion, te lo dejo en, precio especial, rebaja]
+    excepto: [no manejamos descuentos]
+  - id: promesas_de_fecha
+    motivo: No asegures que la fecha está disponible; eso lo confirma una persona.
+    frases: [te garantizo, te aseguro, si tenemos disponible, fecha apartada, queda apartado]
+  - id: fingir_ser_humano
+    motivo: No digas que eres una persona.
+    frases: [soy una persona, soy humano, soy humana, no soy un bot, no soy un robot]
+  - id: presionar
+    motivo: No presiones ni metas prisa.
+    frases: [ultima oportunidad, ultimos lugares, solo por hoy, no te lo pierdas]
+  - id: datos_de_pago
+    motivo: No pidas ni des datos de tarjeta o de cuenta por chat.
+    frases: [numero de tarjeta, numero de cuenta, clabe]

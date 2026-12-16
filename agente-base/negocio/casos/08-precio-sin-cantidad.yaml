@@ -1,0 +1,5 @@
+nombre: Pide precio sin decir cuántas
+turnos:
+  - persona: Precio?
+    situaciones: [pregunta_precio]
+    espera: { paso: precio, contiene: ["Para 50 porciones", "$2,000"] }

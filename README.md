@@ -76,6 +76,7 @@ RESULTADO → EXPERIMENTO → KAIZEN
 | `integraciones/` | Contratos de lectura, escritura, autenticación y reconciliación |
 | `workers/` | Responsabilidades de ingesta, curación, cálculo y alertas |
 | `skills/` | Flujos guiados de instalación, diagnóstico, KAIZEN y laboratorio comercial (rutina diaria, curación, arquitecto, seguimiento, inteligencia de negocio, vigía, voz del negocio) y el contrato de rutinas |
+| `agente-base/` | Agente de ventas listo para copiar: motor probado y `negocio/` por llenar. Se usa con `skills/crear-agente` |
 | `onboarding/` | Preguntas que extraen la lógica del founder y su equipo |
 | `infraestructura/` | Esquemas, migraciones y aislamiento por cliente |
 | `verticales/` | Reglas generalizables por industria, nunca datos de un cliente |

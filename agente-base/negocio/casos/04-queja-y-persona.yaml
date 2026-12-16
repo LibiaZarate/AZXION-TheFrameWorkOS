@@ -1,0 +1,5 @@
+nombre: Se queja y pide a una persona
+turnos:
+  - persona: Mi pastel llegó aplastado, quiero hablar con alguien
+    situaciones: [queja, pide_persona]
+    espera: { ruta: entregar, contiene: [Lamento, pastelera], no_contiene: ["?", "$"] }

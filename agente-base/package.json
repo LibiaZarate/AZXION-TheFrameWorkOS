@@ -1,0 +1,18 @@
+{
+  "name": "agente-base",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Agente de ventas replicable: el motor no se toca, el negocio se llena en negocio/",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "nuevo": "node scripts/nuevo.mjs",
+    "revisar": "node scripts/revisar.mjs",
+    "test": "node --test pruebas/*.test.js",
+    "probar": "node scripts/probar.mjs",
+    "examen": "node scripts/examen.mjs",
+    "tablas": "node scripts/tablas.mjs",
+    "actualizar": "node scripts/actualizar.mjs"
+  },
+  "dependencies": { "yaml": "2.6.1" }
+}

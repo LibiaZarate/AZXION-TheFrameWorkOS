@@ -1,0 +1,18 @@
+# PREGUNTAS FRECUENTES. Las respuestas cortas salen tal cual las escribas.
+preguntas:
+  - id: que_incluye
+    dice: [qué incluye, qué trae]
+    responde: Incluye diseño a tu gusto, relleno a elegir y base.
+  - id: entregan
+    dice: [hacen envíos, entregan a domicilio]
+    responde: Sí entregamos en la ciudad; el costo del envío te lo confirma la {quien_atiende}.
+  - id: anticipacion
+    dice: [con cuánto tiempo hay que pedirlo, cuánto tardan]
+    responde: Trabajamos con 5 días de anticipación.
+  - id: forma_de_pago
+    dice: [cómo se paga, piden anticipo, aceptan tarjeta]
+    responde: Se aparta con el 50% y el resto se paga al entregar.
+  - id: fotos
+    dice: [tienes fotos, me mandas catálogo, qué diseños hacen]
+    responde: Claro, te comparto el catálogo con fotos.
+    adjuntos: [catalogo]

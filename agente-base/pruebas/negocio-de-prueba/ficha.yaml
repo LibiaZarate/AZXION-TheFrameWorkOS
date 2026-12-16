@@ -1,0 +1,66 @@
+# QUÉ DATOS JUNTA EL AGENTE. Un renglón por dato.
+#   columna           cómo se llama en la base de datos
+#   tipo              texto · entero · opcion · fecha
+#   como_extraer      qué tiene que buscar la IA en la conversación
+#   pregunta          cómo se pregunta (si no tiene, nunca se pregunta)
+#   se_nota_si_dice   palabras que delatan que ya se está preguntando eso
+#   una_vez: true     si no contesta, no se insiste
+#   solo_si           solo aplica si otro dato tiene ese valor
+
+# El dato que divide el camino (por ejemplo, familia o empresa). Borra el renglón si no lo usas.
+dato_ruta: tipo_evento
+
+campos:
+  - id: nombre
+    columna: nombre
+    tipo: texto
+    como_extraer: Cómo se llama la persona que escribe. No el festejado ni la empresa.
+    pregunta: ¿Con quién tengo el gusto?
+    se_nota_si_dice: [con quien tengo el gusto, tu nombre, como te llamas]
+    una_vez: true
+  - id: tipo_evento
+    columna: tipo_evento
+    tipo: opcion
+    valores: [familiar, empresa]
+    como_extraer: familiar si es para un festejo propio o de su familia; empresa si es para su trabajo o un cliente.
+    pregunta: ¿Es para un festejo familiar o para una empresa?
+    se_nota_si_dice: [festejo familiar, para una empresa]
+    una_vez: true
+  - id: cantidad
+    columna: porciones
+    tipo: entero
+    como_extraer: Cuántas porciones o personas. «Somos como 50» es 50.
+    pregunta: ¿Para cuántas personas sería?
+    se_nota_si_dice: [cuantas personas, cuantas porciones, cuantos invitados]
+  - id: fecha_evento
+    columna: fecha_evento
+    tipo: fecha
+    como_extraer: Para cuándo lo necesita.
+    pregunta: ¿Para qué fecha lo necesitas?
+    se_nota_si_dice: [para que fecha, para cuando, que dia lo]
+  - id: idea
+    columna: idea
+    tipo: texto
+    como_extraer: Tema, sabor o diseño que pidió, con sus palabras.
+    pregunta: ¿Ya tienes una idea del diseño o del sabor?
+    se_nota_si_dice: [idea del diseno, que sabor, que diseno]
+    una_vez: true
+  - id: empresa
+    columna: empresa
+    tipo: texto
+    como_extraer: Nombre de la empresa, solo si lo dijo.
+    pregunta: ¿De qué empresa nos escribes?
+    se_nota_si_dice: [de que empresa]
+    una_vez: true
+    solo_si: { tipo_evento: empresa }
+  - id: horario_llamada
+    columna: horario_llamada
+    tipo: texto
+    como_extraer: Cuándo quiere que le llamen, si aceptó la llamada.
+    pregunta: ¿Te llama la pastelera {opciones_horario} para afinar los detalles?
+    se_nota_si_dice: [te llama, te marque, una llamada]
+    solo_despues_de_precio: true
+
+# Lo que el agente jamás pregunta.
+nunca_preguntar:
+  - { id: presupuesto, se_nota_si_dice: [presupuesto, cuanto quieres gastar] }
