@@ -75,6 +75,7 @@ test('el total sirve para calificar', async () => {
 test('un modelo que no existe no sale', async () => {
   assert.deepEqual(modelosInventados('Te recomiendo la Bici Relámpago o la Bici Urbana', '', n), ['Bici Relámpago'])
   assert.deepEqual(modelosInventados('La Bici Cometa no la manejamos', '¿tienen la cometa?', n), [])
+  assert.deepEqual(modelosInventados('Gracias por escribir a Bici Boreal', '', { ...n, negocio: { ...n.negocio, nombre: 'Bici Boreal' } }), [])
 })
 test('el catálogo va en las instrucciones sin precios, y en el esquema', () => {
   const t = instruccionesEntender(n, Date.parse(AHORA)); assert.ok(t.includes('bici-sierra = Bici Sierra · 1) Rodada 26 2) Rodada 29')); assert.ok(!t.includes('8900')); assert.ok(!/- (pedido|total|linea): /.test(t.split('<situaciones>')[0]))
@@ -85,4 +86,17 @@ test('un catálogo mal escrito dice cuál producto', () => {
   assert.throws(roto('grupo: rodada 29, precio: 9900', 'grupo: rodada 29, precio: 99000'), /Bici Sierra.*5 veces/)
   assert.throws(roto('nombre: Casco Lince', 'nombre: Casco Sierra'), /Casco Sierra.*repetido/)
   assert.throws(roto(/respuesta: .*\n/, '\n'), /taller.*respuesta/)
+})
+test('si ya dijo el tamaño, solo se enseñan las medidas de ese tamaño', async () => {
+  const s = await hablar('¿cuánto cuesta la Sierra en rodada 29?', { catalogo: cat([['bici-sierra', 0]], 'bicicletas', 'rodada 29'), situaciones: ['pregunta_precio'] })
+  assert.ok(todo(s).includes('$9,900')); assert.ok(!todo(s).includes('$8,900'))
+})
+test('una palabra que describe todo lo que se vende no es un modelo', async () => {
+  const otro = { ...n, negocio: { ...n.negocio, que_vende: 'bicis plegables y de montaña' } }
+  const s = await responder({ lead: {}, conversacion: [], mensaje: '¿sus bicis son plegables?', ahora: AHORA }, { ia: iaSimulada({}), negocio: otro })
+  assert.ok(!todo(s).includes('$7,400'))
+})
+test('dijo el tamaño antes y luego el modelo: no se le vuelve a preguntar', async () => {
+  const s = await hablar('¿y la Sierra?', { catalogo: cat([['bici-sierra', 0]], 'bicicletas') }, { lead: { ...YA, pedido: 'Bicicletas (rodada 29)' }, conversacion: [{ emisor: 'lead', texto: 'busco una rodada 29' }] })
+  assert.equal(s.guardar.total, 9900)
 })

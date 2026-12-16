@@ -101,21 +101,25 @@ export function actualizarPedido(previo, crudo, { mensaje, textoLead, textoAgent
   const c = crudo && typeof crudo === 'object' ? crudo : {}
   const ps = productos(n)
   const items = []
+  const tamano = grupos(n).includes(c.grupo) ? c.grupo : null
   for (const x of lista(c.productos)) {
     const p = ps.find((q) => q.id === x?.producto)
     if (!p || items.some((i) => i.p.id === p.id && i.idx === x.medida) || !nombrado(p, `${textoLead} ${textoAgente}`)) continue
     const antes = previo.items.find((i) => i.p.id === p.id)
     const elegida = fijo(p) ? p.medidas?.[0] || null : p.medidas[Number(x.medida) - 1]
-    const m = elegida && (fijo(p) || medidaDicha(p, elegida, textoLead, textoAgente)) ? elegida : antes?.m || null
+    const porTamano = fijo(p) ? [] : p.medidas.filter((z) => z.grupo && z.grupo === (tamano || previo.grupo) && medidaDicha(p, z, textoLead, ''))
+    const m = elegida && (fijo(p) || medidaDicha(p, elegida, textoLead, textoAgente)) ? elegida : antes?.m || (porTamano.length === 1 ? porTamano[0] : null) // dijo «king» y ese modelo tiene una sola king
     const q = Number(x.piezas)
     items.push({ p, m, idx: x.medida, piezas: Number.isInteger(q) && q > 1 && q < 1000 && [mensaje, textoLead].some((t) => cantidadDicha(q, t, n)) ? q : q === 1 ? 1 : antes?.piezas || 1 })
   }
   const linea = deLinea(n, c.linea)
-  const grupo = grupos(n).includes(c.grupo) ? c.grupo : null
-  if (items.length) return { ped: { items, linea: items[0].p.linea, grupo: null }, cuales: [] }
+  const grupo = tamano
+  if (items.length) return { ped: { items, linea: items[0].p.linea, grupo }, cuales: [] }
 
   // Nombró «Roble» y hay mesa, silla y banca Roble: se le enseñan, no se adivina.
-  const cuales = ps.filter((p) => (!linea || p.linea === linea) && [...propias(p), ...lista(p.tambien)].some((w) => w.length >= 4 && dice(mensaje, w)) && !previo.items.some((i) => i.p.id === p.id))
+  // «¿De qué madera son sus muebles?» habla de todo lo que se vende, no de un modelo.
+  const general = new Set(palabras(n.negocio.que_vende).flatMap((w) => [w, w.replace(/s$/, ''), w.replace(/es$/, '')]))
+  const cuales = ps.filter((p) => (!linea || p.linea === linea) && [...propias(p), ...lista(p.tambien)].some((w) => w.length >= 4 && !general.has(w) && dice(mensaje, w)) && !previo.items.some((i) => i.p.id === p.id))
   if (cuales.length === 1) return { ped: { items: [{ p: cuales[0], m: fijo(cuales[0]) ? cuales[0].medidas?.[0] || null : null, piezas: 1 }], linea: cuales[0].linea, grupo: null }, cuales: [] }
   // Ya había elegido modelo y ahora pregunta por otra cosa: solo cambia si en este mensaje habla de otra línea.
   if (previo.items.length) {
@@ -127,6 +131,9 @@ export function actualizarPedido(previo, crudo, { mensaje, textoLead, textoAgent
 
 // ── El precio en palabras ────────────────────────────────────────────────────
 const etiqueta = (p, g) => { const m = g && lista(p.medidas).find((x) => x.grupo === g); return m ? `${p.nombre}, ${pesos(m.precio)}` : fijo(p) ? `${p.nombre}, ${pesos(precios(p)[0])}` : `${p.nombre}, desde ${pesos(desde(p))}` }
+
+// Si ya dijo el tamaño («para 8»), solo se enseñan las medidas de ese tamaño.
+const delGrupo = (p, g) => { const ms = g ? p.medidas.filter((m) => m.grupo === g) : []; return ms.length ? ms : p.medidas }
 
 // tipo: pedido (total exacto) · medidas (falta elegir) · cuales (nombre repetido) · linea (rango) · accesible
 //       cotizar (esa línea no tiene precio de lista) · null (todavía no dice qué busca)
@@ -149,10 +156,10 @@ export function cotizarCatalogo(n, ped, { economico = false, cuales = [] } = {})
   if (cuales.length > 1) return con('cuales', `cual-${cuales.map((p) => p.id).join('+')}`, [llenar(f.cuales, { opciones: cuales.map((p) => etiqueta(p)).join('; ') })])
   if (ped.items.length) {
     const total = totalDe(ped)
-    const clave = ped.items.map((i) => `${i.p.id}${i.m ? `.${lista(i.p.medidas).indexOf(i.m) + 1}` : ''}${i.piezas > 1 ? `x${i.piezas}` : ''}`).join('+')
+    const clave = ped.items.map((i) => `${i.p.id}${i.m ? `.${lista(i.p.medidas).indexOf(i.m) + 1}` : ''}${i.piezas > 1 ? `x${i.piezas}` : ''}`).join('+') + (total == null && ped.grupo ? `-${norm(ped.grupo).replace(/\W+/g, '')}` : '')
     const renglones = ped.items.map((i) => (completo(i)
       ? llenar(i.piezas > 1 ? f.varias : f.una, { nombre: nombrar(i), piezas: i.piezas, unitario: pesos(unitario(i)), total: pesos(Math.round(unitario(i) * i.piezas * 100) / 100) })
-      : llenar(f.medidas, { nombre: i.p.nombre, opciones: i.p.medidas.map((m) => `${m.nombre}, ${pesos(m.precio)}`).join('; ') })))
+      : llenar(f.medidas, { nombre: i.p.nombre, opciones: delGrupo(i.p, ped.grupo).map((m) => `${m.nombre}, ${pesos(m.precio)}`).join('; ') })))
     if (total != null && ped.items.length > 1) renglones.push(llenar(f.total, { total: pesos(total) }))
     return con(total == null ? 'medidas' : 'pedido', clave, renglones)
   }
@@ -174,10 +181,11 @@ export function cotizarCatalogo(n, ped, { economico = false, cuales = [] } = {})
 export const detalles = (ped, cuales = []) => (ped.items.length ? ped.items.map((i) => i.p) : cuales.length === 1 ? cuales : []).filter((p) => p.detalle || p.linea.detalle).map((p) => `${p.nombre}: ${[p.detalle, p.linea.detalle].filter(Boolean).join(' ')}`)
 export const enlaces = (n, ped) => unir([...new Set((ped.items.length ? ped.items.map((i) => i.p.enlace) : [ped.linea?.enlace]).filter(Boolean))]) || n.catalogo.enlace || ''
 
-// Un modelo que no existe: «Comedor Versalles». Se compara con lo que dijo la persona y el catálogo.
+// Un modelo que no existe: «Comedor Versalles». Se compara con lo que dijo la persona, el catálogo y el
+// nombre del negocio («Bicis Norte» no es un modelo).
 export function modelosInventados(texto, conocido, n) {
   const cabezas = [...new Set(productos(n).map((p) => p.nombre.split(' ')[0]))]
-  const existen = norm(productos(n).map((p) => p.nombre).join(' ') + ' ' + conocido)
+  const existen = norm(productos(n).map((p) => p.nombre).join(' ') + ` ${n.negocio.nombre} ${conocido}`)
   return [...texto.matchAll(new RegExp(`\\b(${cabezas.map(escapa).join('|')})s?\\s+(\\p{Lu}[\\p{L}]{3,})`, 'giu'))].filter((x) => /^\p{Lu}/u.test(x[2]) && !dice(existen, x[2])).map((x) => `${x[1]} ${x[2]}`)
 }
 
