@@ -7,6 +7,8 @@ description: Construye el sistema de un cliente DENTRO de sus propias cuentas (s
 
 **Resultado:** el cliente abre su Vercel, importa su repositorio y ve su app MVP con su pipeline, sus etapas y sus métricas. Su IA abre el repo y entiende todo su negocio. **Nada vive en cuentas de AZXION**; lo único de AZXION es el conocimiento con que se llenó.
 
+> 🔴 **Un cliente, un Supabase.** Los datos del cliente nunca pasan por una base de AZXION ni por la de otro cliente. En *Proceso Comercial* solo quedan sus respuestas del formulario, de antes de tener sistema. La app lo comprueba sola y se niega a trabajar si la base no es la suya.
+
 ## 0 · Encontrar al cliente
 
 En el Supabase de AZXION (proyecto *Proceso Comercial*):
@@ -25,7 +27,7 @@ Guarda en un archivo temporal un JSON con `respuestas` + `preferencias` (sin tel
 
 - Acepta la invitación de GitHub: `gh api user/repository_invitations` y `gh api -X PATCH user/repository_invitations/<id>`.
 - Confirma escritura: `gh api repos/<cliente>/<repo> --jq .permissions.push` → `true`.
-- Confirma que eres Administrator en su organización de Supabase.
+- Confirma que **el cliente ya creó su proyecto** en su organización de Supabase y que entraste como **Developer**. Con Administrator u Owner, sus proyectos gratis cuentan contra tu límite de dos y pueden bloquear que se cree el suyo. Si te invitó como Administrator, pídele que cree el proyecto y te cambie el rol.
 - Si algo falta, **detente** y escríbele al cliente qué paso del onboarding falta. No sigas a medias.
 
 ## 2 · Armar el repo
@@ -86,7 +88,7 @@ Corre `npm install && npm test && npm run build`. Si algo falla, no subas.
 
 Los niveles 3 y 4 **nunca se encienden en la instalación.** Anota en `memoria/estado-actual.md` el nivel elegido y la fecha propuesta para activarlo. Es el extra de piloto automático de la oferta: confirma que esté vendido antes de configurarlo.
 
-**¿Vende con cantidades, mínimos, objeciones o paso a una persona?** Entonces el piloto del panel se queda corto: usa `skills/crear-agente`, que crea el agente completo en `agente/` del repo del cliente desde `agente-base/`. Los dos no contestan el mismo canal a la vez: con el agente completo, el piloto se queda en `activo: false`.
+**¿Vende con cantidades, mínimos, objeciones o paso a una persona?** Entonces usa el agente completo: `motor: 'completo'` en `config/piloto.config.js` y `agente/negocio/` lleno con `skills/crear-agente`. Junta mensajes, entiende audios, calcula precios y da seguimiento, todo en la app y en el Supabase del cliente. No necesita n8n. Su llave de IA es `OPENROUTER_API_KEY` (una sola para el agente y los audios).
 
 ### Activación (en llamada, después de una semana de ver sus datos)
 
@@ -99,7 +101,7 @@ Cómo decide el agente (`src/lib/piloto.js`): solo contesta mensajes nuevos de l
 
 ## 5 · Su base de datos
 
-Con tu acceso de Administrator, crea el proyecto en **su** organización (región cercana a México; confirma el costo: debe ser $0 en plan gratis) y aplica `supabase/migrations/*.sql` en orden (incluye `0010_entrada_zernio.sql`). No copies llaves al repo.
+En el proyecto que creó el cliente en **su** organización, aplica **todas** las `supabase/migrations/*.sql`, en orden. No copies llaves al repo. Si una migración truena, detente: todas corren en una base vacía (hay una prueba que lo comprueba), así que el error dice que la base no es nueva o no es la suya.
 
 ## 6 · Subir y avisar
 

@@ -1,12 +1,13 @@
 // Lee la carpeta negocio/ y la valida. Si algo está mal, el error dice qué archivo y qué dato.
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import YAML from 'yaml'
 import { validar } from './validar.js'
 import { sinComentarios } from './util.js'
 
-export const DIR_NEGOCIO = fileURLToPath(new URL('../negocio/', import.meta.url))
+// Dentro de una app empaquetada (Next.js) esta ruta no sirve: ahí se llama cargarNegocio(ruta).
+export const DIR_NEGOCIO = join(dirname(fileURLToPath(import.meta.url)), '..', 'negocio')
 
 function yaml(dir, nombre) {
   const ruta = join(dir, nombre)
