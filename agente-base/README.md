@@ -51,7 +51,7 @@ Si un negocio necesita algo que `negocio/` no permite, se mejora **aquí, en la 
 6. **Examinarlo.** `npm run examen` corre las conversaciones con la IA real. Se leen todas: que pasen no basta, tienen que sonar bien.
 7. **Guardar datos.** `npm run tablas` imprime las tablas que pide esa ficha.
 8. **Publicar.** Un proyecto de Vercel en la cuenta del negocio, con *Root Directory* en `agente` y las variables de `.env.example`.
-9. **Conectar WhatsApp.** Quien recibe los mensajes llama a `/api/agente`. Ver [CONTRATO.md](CONTRATO.md).
+9. **Conectar WhatsApp.** Con el panel ZENTRIX ya viene conectado y los pasos 1, 7 y 8 sobran: el agente vive dentro de la app. Con otra cosa, quien recibe los mensajes llama a `/api/agente`. Ver [CONTRATO.md](CONTRATO.md).
 10. **Encender poco a poco.** Cambia `estado` a `listo`. Primero tu propio número, luego unos pocos clientes, y sube leyendo conversaciones reales.
 
 Los pasos 5 y 6 también funcionan sin llave, con Claude Code en tu computadora: agrega `-- local`. Es solo para probar.

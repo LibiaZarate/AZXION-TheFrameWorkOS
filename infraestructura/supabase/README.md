@@ -1,6 +1,7 @@
 # infraestructura/supabase/
 
 > **Regla dura: un proyecto de Supabase por sistema operativo.** Nunca dos negocios en la misma base.
+> Tampoco en una de AZXION: el proyecto lo crea el cliente en su organización, y la app ZENTRIX rechaza las bases ajenas.
 > Es la garantía de aislamiento de [`../../sops/seguridad.md`](../../sops/seguridad.md) §1, y en salud no es opcional.
 
 ## Cómo se despliega (modelo agencia)

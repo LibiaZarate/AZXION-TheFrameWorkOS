@@ -1,6 +1,10 @@
 # Contrato de conexión
 
-El agente **piensa**. No guarda ni envía. De eso se encarga quien lo llama: n8n, el panel o tu propia app. Por eso sirve con cualquier base de datos y cualquier canal.
+El agente **piensa**. No guarda ni envía. De eso se encarga quien lo llama. Por eso sirve con cualquier base de datos y cualquier canal.
+
+> **¿El cliente usa el panel ZENTRIX? No conectes nada: ya está hecho.** El panel trae el agente en `agente/` y cumple los 9 pasos de abajo en código y en el Supabase del cliente, sin n8n. Se enciende con `motor: 'completo'` en `config/piloto.config.js`; guía: `docs/MONTAR-CLIENTE.md` §3 a §5 de la app.
+>
+> Este contrato es para conectarlo a **otra** cosa (n8n, otra app).
 
 ## La llamada
 

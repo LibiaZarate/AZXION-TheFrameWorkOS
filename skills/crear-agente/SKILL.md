@@ -30,6 +30,8 @@ Un precio, una promesa o una política que no está escrita **se pregunta; no se
 
 ## 2 · Crear
 
+**Si el cliente tiene el panel ZENTRIX** (lo arma `scripts/montar_repo_cliente.sh`), `agente/` ya está en su repositorio: salta al paso 3. Si no:
+
 ```bash
 cd agente-base && npm install && npm run nuevo -- /ruta/del/proyecto/agente
 ```
@@ -46,11 +48,23 @@ Llena los archivos en el orden del `README.md`. Después, dentro del proyecto:
 
 ## 4 · Conectar y publicar
 
-Sigue `CONTRATO.md`. Las cuentas y las llaves son del negocio: las crea y las pega su dueño, nunca quien instala. Publicar en Vercel: *Root Directory* `agente`.
+**Con el panel**, todo corre en su app y en **su** Supabase, sin n8n. En `config/piloto.config.js`: `motor: 'completo'`, `nivel: 4`, los enlaces en `adjuntos` y, en `espejo`, qué datos se quieren ver en el tablero. Deja `activo: false`. Después, con sus variables en tu terminal:
+
+```bash
+node scripts/zernio.js webhook
+node scripts/zernio.js reloj
+node scripts/zernio.js revisar
+```
+
+`revisar` tiene que salir todo en ✓. Publicar en Vercel: la raíz del repositorio, como siempre.
+
+**Sin el panel**, sigue `CONTRATO.md` y publica con *Root Directory* `agente`.
+
+En los dos casos las cuentas y las llaves son del negocio: las crea y las pega su dueño, nunca quien instala.
 
 ## 5 · Encender
 
-`estado: listo` se cambia **solo con el sí de la persona responsable**. Primero su propio número, después pocos clientes y se sube leyendo conversaciones reales. Para apagar: `bot_pausado` por persona, o `estado: ejemplo` para todos.
+`estado: listo` se cambia **solo con el sí de la persona responsable**. Primero su propio número, después pocos clientes y se sube leyendo conversaciones reales. Con el panel se enciende con `activo: true` y `arranquePct` bajo. Para apagar: el botón del panel o `bot_pausado` por persona; sin panel, `estado: ejemplo`.
 
 ## Terminado
 
