@@ -102,13 +102,17 @@ export function actualizarPedido(previo, crudo, { mensaje, textoLead, textoAgent
   const ps = productos(n)
   const items = []
   const tamano = grupos(n).includes(c.grupo) ? c.grupo : null
+  // Dijo «king» y ese modelo tiene una sola king: ya la eligió, aunque lo haya dicho antes.
+  const porTamano = (p) => {
+    const ms = fijo(p) ? [] : p.medidas.filter((z) => z.grupo && z.grupo === (tamano || previo.grupo) && medidaDicha(p, z, textoLead, ''))
+    return ms.length === 1 ? ms[0] : null
+  }
   for (const x of lista(c.productos)) {
     const p = ps.find((q) => q.id === x?.producto)
     if (!p || items.some((i) => i.p.id === p.id && i.idx === x.medida) || !nombrado(p, `${textoLead} ${textoAgente}`)) continue
     const antes = previo.items.find((i) => i.p.id === p.id)
     const elegida = fijo(p) ? p.medidas?.[0] || null : p.medidas[Number(x.medida) - 1]
-    const porTamano = fijo(p) ? [] : p.medidas.filter((z) => z.grupo && z.grupo === (tamano || previo.grupo) && medidaDicha(p, z, textoLead, ''))
-    const m = elegida && (fijo(p) || medidaDicha(p, elegida, textoLead, textoAgente)) ? elegida : antes?.m || (porTamano.length === 1 ? porTamano[0] : null) // dijo «king» y ese modelo tiene una sola king
+    const m = elegida && (fijo(p) || medidaDicha(p, elegida, textoLead, textoAgente)) ? elegida : antes?.m || porTamano(p)
     const q = Number(x.piezas)
     items.push({ p, m, idx: x.medida, piezas: Number.isInteger(q) && q > 1 && q < 1000 && [mensaje, textoLead].some((t) => cantidadDicha(q, t, n)) ? q : q === 1 ? 1 : antes?.piezas || 1 })
   }
@@ -120,7 +124,7 @@ export function actualizarPedido(previo, crudo, { mensaje, textoLead, textoAgent
   // «¿De qué madera son sus muebles?» habla de todo lo que se vende, no de un modelo.
   const general = new Set(palabras(n.negocio.que_vende).flatMap((w) => [w, w.replace(/s$/, ''), w.replace(/es$/, '')]))
   const cuales = ps.filter((p) => (!linea || p.linea === linea) && [...propias(p), ...lista(p.tambien)].some((w) => w.length >= 4 && !general.has(w) && dice(mensaje, w)) && !previo.items.some((i) => i.p.id === p.id))
-  if (cuales.length === 1) return { ped: { items: [{ p: cuales[0], m: fijo(cuales[0]) ? cuales[0].medidas?.[0] || null : null, piezas: 1 }], linea: cuales[0].linea, grupo: null }, cuales: [] }
+  if (cuales.length === 1) return { ped: { items: [{ p: cuales[0], m: fijo(cuales[0]) ? cuales[0].medidas?.[0] || null : porTamano(cuales[0]), piezas: 1 }], linea: cuales[0].linea, grupo: null }, cuales: [] }
   // Ya había elegido modelo y ahora pregunta por otra cosa: solo cambia si en este mensaje habla de otra línea.
   if (previo.items.length) {
     const otra = linea && !previo.items.some((i) => i.p.linea === linea) && [linea.nombre, ...lista(linea.palabras)].some((w) => dice(mensaje, w) || dice(mensaje, w.replace(/s$/, '')))

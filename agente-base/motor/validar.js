@@ -31,7 +31,7 @@ export function validar(n) {
   const s = g.seguimientos
   if (s) {
     if (!Array.isArray(s.lista) || !Number.isInteger(s.maximo_por_persona)) falla('negocio.yaml', '«seguimientos» necesita «lista» y «maximo_por_persona»')
-    s.lista.forEach((x, i) => { if (!(x.despues_horas > 0) || !(x.texto in n.textos)) falla('negocio.yaml', `el seguimiento ${i + 1} necesita «despues_horas» y un «texto» que exista en textos/`) })
+    s.lista.forEach((x, i) => { if (!(x.despues_horas > 0) || !(x.texto in n.textos)) falla('negocio.yaml', `el seguimiento ${i + 1} necesita «despues_horas» y un «texto» que exista en textos/`); if (x.si_falta_dato && !(x.si_falta_dato in n.textos)) falla('negocio.yaml', `el seguimiento ${i + 1}: no existe textos/${x.si_falta_dato}.md`) })
   }
 
   // ficha
