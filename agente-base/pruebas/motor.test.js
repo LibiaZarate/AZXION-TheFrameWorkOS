@@ -132,6 +132,12 @@ test('seguimiento: sale una vez, dentro de horario y con tope', () => {
   assert.equal(seg({}, charla(21, 'lead')).ruta, 'nada')
   for (const lead of [{ bot_pausado: true }, { entregado_at: 'x' }, { cerrado_at: 'x' }, { agente_pasos: 'seg:1,seg:2' }]) assert.equal(seg(lead, charla(200)).ruta, 'nada')
 })
+test('seguimiento: con el dato lo menciona; sin él sale el texto de respaldo', () => {
+  const s = n.negocio.seguimientos
+  const con = { ...n, textos: { ...n.textos, 'seg-x': 'Hola. ¿Seguimos con {nombre}?' }, negocio: { ...n.negocio, seguimientos: { ...s, lista: [{ ...s.lista[0], texto: 'seg-x', si_falta_dato: s.lista[0].texto }, ...s.lista.slice(1)] } } }
+  const va = (lead) => seguimiento({ lead, conversacion: charla(21), ahora: Date.parse(AHORA) }, con).mensajes[0]
+  assert.match(va({ nombre: 'Ana' }), /Seguimos con Ana/); assert.doesNotMatch(va({}), /[{}]|Seguimos/)
+})
 test('seguimiento: después de 24 horas exige plantilla', () => {
   assert.equal(seg({}, charla(30)).ruta, 'nada')
   assert.equal(seg({ agente_pasos: 'seg:1', ultimo_seguimiento_at: '2026-12-13 11:00' }, charla(73)).plantilla, 'seguimiento_dos')

@@ -32,7 +32,9 @@ export function seguimiento({ lead, conversacion, ahora }, n) {
   if (horas < toca.despues_horas) return no(`faltan ${Math.ceil(toca.despues_horas - horas)} horas`)
 
   const vars = variables(n, leerFicha(lead, n), ahora)
-  const texto = llenar(n.textos[toca.texto], vars)
+  // Si al texto le falta un dato (por ejemplo, el modelo), sale el de respaldo.
+  const propio = llenar(n.textos[toca.texto], vars)
+  const texto = toca.si_falta_dato && /\{\w+\}/.test(propio) ? llenar(n.textos[toca.si_falta_dato], vars) : propio
   const fallas = revisar([texto], { modo: 'fijo', paso: 'seguimiento' }, n, { fijo: true })
   if (fallas.length) return no(`el texto «${toca.texto}» no pasó la revisión: ${fallas.join(' | ')}`)
   // WhatsApp: a 24 horas del último mensaje de la persona, solo se puede mandar una plantilla aprobada.

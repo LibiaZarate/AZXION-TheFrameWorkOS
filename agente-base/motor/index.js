@@ -14,7 +14,7 @@ import { pausado, entregado } from './seguimiento.js'
 import { llenar, norm, enZona, vacio } from './util.js'
 
 export { seguimiento } from './seguimiento.js'
-export const VERSION = '1.2.1'
+export const VERSION = '1.2.2'
 
 // entrada: { lead, mensaje, conversacion, ahora, con_traza } · opciones: { ia, negocio }
 export async function responder(entrada, { ia, negocio } = {}) {

@@ -100,3 +100,9 @@ test('dijo el tamaño antes y luego el modelo: no se le vuelve a preguntar', asy
   const s = await hablar('¿y la Sierra?', { catalogo: cat([['bici-sierra', 0]], 'bicicletas') }, { lead: { ...YA, pedido: 'Bicicletas (rodada 29)' }, conversacion: [{ emisor: 'lead', texto: 'busco una rodada 29' }] })
   assert.equal(s.guardar.total, 9900)
 })
+
+test('el tamaño dicho antes se recuerda aunque la IA no reconozca el modelo', async () => {
+  const conversacion = [{ emisor: 'lead', texto: 'busco bici rodada 29' }, { emisor: 'agente', texto: '¿Cuál te gustó?' }]
+  const s = await hablar('¿la Urbana qué incluye?', { catalogo: cat() }, { lead: { ...YA, pedido: 'Bicicletas (rodada 29)', linea: 'bicicletas' }, conversacion })
+  assert.match(s.guardar.pedido, /Bici Urbana \(.*29/); assert.ok(s.guardar.total > 0)
+})
