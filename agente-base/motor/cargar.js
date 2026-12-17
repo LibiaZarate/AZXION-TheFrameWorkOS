@@ -55,6 +55,7 @@ export function cargarNegocio(dir = DIR_NEGOCIO) {
     reglas: md(dir, 'reglas-de-oro.md'),
     textos: carpeta(join(dir, 'textos')),
     ejemplos: carpeta(join(dir, 'ejemplos')),
+    cambios: md(dir, 'CAMBIOS.md'), // opcional: la bitácora que ve el dueño en el tablero
   }
   validar(n)
   return n
