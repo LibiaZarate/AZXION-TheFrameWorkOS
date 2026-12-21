@@ -6,6 +6,7 @@ version: "1"                      # súbele uno cada vez que cambies algo de est
 
 nombre: Pastelería Ejemplo
 que_vende: pasteles personalizados para fiestas y eventos
+# se_presenta_como: Ana          # opcional: el código revisa que diga ese nombre en el primer mensaje
 quien_atiende: pastelera          # a quién se le pasa la conversación
 zona_horaria: America/Mexico_City
 

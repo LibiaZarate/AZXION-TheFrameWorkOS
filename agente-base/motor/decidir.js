@@ -2,7 +2,7 @@
 // el «encargo» que recibe la IA que redacta. La estrategia está en negocio/; aquí solo el mecanismo.
 import { llenar, norm, dice, lista, enZona, juntar } from './util.js'
 import { cotizar } from './precios.js'
-import { esCatalogo, leerPedido, detalles, enlaces } from './catalogo.js'
+import { esCatalogo, leerPedido, detalles, enlaces, opcionesDeLinea, nombradosEn } from './catalogo.js'
 import { cumplen, estatusDe } from './calificar.js'
 import { anotar } from './ficha.js'
 
@@ -38,7 +38,9 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
   const ctx = { ficha, segmento, ahora, n }
   const unaVez = (k) => !!campo(n, k)?.una_vez
   const tiene = (k) => (k in marcas && typeof marcas[k] === 'boolean' ? marcas[k] : ficha[k] != null)
-  const aplica = (k) => Object.entries(campo(n, k)?.solo_si || {}).every(([d, v]) => ficha[d] === v)
+  // Cocinas, reparaciones… no tienen modelos que elegir ni monto que comentar.
+  const sinModelos = esCatalogo(n) && ficha.linea != null && !lista(n.catalogo.lineas.find((l) => l.id === ficha.linea)?.productos).length
+  const aplica = (k) => !(sinModelos && campo(n, k)?.solo_despues_de_precio === 'con_monto') && Object.entries(campo(n, k)?.solo_si || {}).every(([d, v]) => ficha[d] === v)
   // Resuelto: ya se tiene, no aplica, o se preguntó una vez y es de los que no se insisten.
   const resuelto = (k) => tiene(k) || (campo(n, k) && (!aplica(k) || (unaVez(k) && marcas.preguntados.has(k))))
 
@@ -74,13 +76,23 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
     const horario = n.negocio.cita && ficha[n.negocio.cita.dato]
     const frase = horario && n.textos['entrega-horario'] ? ' ' + llenar(n.textos['entrega-horario'], { ...vars, horario }) : ''
     const propio = sits.find((s) => s.accion === 'entregar' && s.texto) // una queja lleva su disculpa aunque también pida a una persona
-    const mensajes = [propio && llenar(n.textos[propio.texto], vars), llenar(n.textos.entrega, vars) + frase].filter(Boolean)
-    return { ...base, modo: 'fijo', paso: 'entrega', entrega: { si: true, motivo }, mensajes: juntar(mensajes, f.mensajes_max), hechos: ['saludo', 'entrega', ...recordar] }
+    // Si en ese mismo mensaje preguntó algo que sí sabemos, se contesta antes de pasarla.
+    const dudas = n.secuencia.contesta_al_entregar && !sits.some((s) => s.sin_saludo) ? preguntas.map((q) => llenar(q.responde, vars)).filter((x) => x && !marcas.texto_agente.includes(norm(x).slice(0, 60))) : []
+    const saluda = n.secuencia.saluda_al_entregar && !marcas.saludo_dado && !sits.some((s) => s.sin_saludo) && llenar(n.textos.saludo, vars)
+    // «da_precio»: quien ya dijo qué quiere se lleva su precio aunque pase a una persona.
+    const cot = deCatalogo && ficha.modelo && sits.some((s) => s.accion === 'entregar' && s.da_precio) && !sits.some((s) => s.sin_saludo) ? cotizar(n, ficha) : null
+    const monto = cot?.texto && !marcas.precios.has(cot.clave) ? cot : null
+    // «acompana»: su texto sale aunque se pase por otro motivo (la visita anotada no se pierde).
+    const ademas = sits.filter((s) => s.accion === 'entregar' && s.acompana && s.texto && s !== propio).map((s) => llenar(n.textos[s.texto], vars))
+    const mensajes = [[saluda, propio && llenar(n.textos[propio.texto], vars), ...ademas, monto?.texto, ...dudas].filter(Boolean).join('\n'), llenar(n.textos.entrega, vars) + frase].filter(Boolean)
+    return { ...base, modo: 'fijo', paso: 'entrega', entrega: { si: true, motivo }, mensajes: juntar(mensajes, f.mensajes_max), hechos: ['saludo', 'entrega', ...(monto ? [`precio:${monto.clave}`] : []), ...recordar] }
   }
   let paso
   const preEntrega = (pide) => ({ id: 'antes_de_entregar', objetivo: `Antes de pasarla con su ${n.negocio.quien_atiende}, consigue lo que falta.`, pide })
   if (entrega) {
-    const faltan = entrega.inmediata ? [] : [...new Set([...minimos, ...lista(entrega.pide).filter((k) => !resuelto(k) && !marcas.minimos.has(k))])]
+    // Si ya se despide no se le pregunta más: se pasa con lo que haya, para que nadie se quede esperando.
+    const seVa = sits.some((s) => s.sin_preguntar)
+    const faltan = entrega.inmediata || seVa ? [] : [...new Set([...minimos, ...lista(entrega.pide).filter((k) => !resuelto(k) && !marcas.minimos.has(k))])]
     if (!faltan.length) return entregar(entrega.id)
     paso = preEntrega(faltan)
   } else if (lista(ent.estatus).includes(estatus) && lista(ent.cuando_tenga).every(resuelto)) {
@@ -102,11 +114,13 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
   }
 
   // 4 · Precio: se da una vez por cantidad (o por pedido). Solo se repite si eso cambia o si la persona lo pide de otra forma.
-  const economico = sits.some((s) => s.ofrece === 'mas_economico')
-  const pide = sits.some((s) => s.da_precio)
+  // «¿Por qué más caro que en la otra tienda?» sin haber visto precios ni dicho qué mueble: no hay qué ofrecer todavía.
+  const economico = sits.some((s) => s.ofrece === 'mas_economico') && (!deCatalogo || marcas.precio_dado || ficha.linea != null)
+  const pide = sits.some((s) => s.da_precio && s.accion !== 'entregar')
+  const alPasar = sits.some((s) => s.da_precio && s.accion === 'entregar') // se da una vez, no en cada mensaje
   // Con catálogo, nombrar un modelo o preguntar por otra línea ya es pedir su precio.
   const nuevo = deCatalogo ? 'pedido' in cambios && (ficha.modelo || marcas.precio_dado) || catalogo?.cuales.length || catalogo?.consulta : 'cantidad' in cambios && marcas.precio_dado
-  const toca = economico || pide || paso.da === 'precio' || nuevo
+  const toca = economico || pide || alPasar || paso.da === 'precio' || nuevo
   const propuesto = deCatalogo && toca ? cotizar(n, ficha, { economico, catalogo: catalogo?.consulta ? { ped: catalogo.consulta } : catalogo }) : null
   const clave = deCatalogo ? propuesto?.clave : n.precios.modo === 'por_cantidad' ? (ficha.cantidad ?? 'ejemplo') : n.precios.modo
   const precio = deCatalogo ? (propuesto?.texto && (economico || pide || !marcas.precios.has(clave)) ? propuesto : null) : toca && (economico || !marcas.precios.has(String(clave))) ? cotizar(n, ficha, { economico }) : null
@@ -141,6 +155,7 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
   const sePuede = (k) => {
     const c = campo(n, k)
     if (!c?.pregunta || ficha[k] != null || !aplica(k) || yaPregunta(k)) return false
+    if (sinModelos && (k === 'modelo' || k === 'medida')) return false
     if (c.solo_despues_de_precio && !marcas.precio_dado && !precio) return false
     return insiste || !(c.una_vez && marcas.preguntados.has(k))
   }
@@ -148,6 +163,9 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
   // Si en este paso ya no hay qué preguntar, se toma la del siguiente: la plática no se queda sin rumbo.
   const yaVa = (k) => tiene(k) || (k === 'precio_dado' && !!precio) || (k === 'valor_dado' && !!valor)
   for (const p of posibles.length ? [] : n.secuencia.pasos) if (!posibles.length && lista(p.requiere).every(yaVa)) posibles = lista(p.pide).filter(sePuede)
+  // Se le enseñaron modelos más accesibles: lo que sigue es saber cuál le gustó, aunque ya hubiera elegido otro.
+  const reelige = economico && deCatalogo && !!precio && !!campo(n, 'modelo')?.pregunta
+  if (reelige) posibles = ['modelo']
   if (sits.some((s) => s.sin_preguntar)) posibles = []
   const preguntar = posibles.slice(0, Math.max(0, Math.min(cupo, f.preguntas_por_turno ?? f.preguntas_max)))
 
@@ -161,21 +179,22 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
   for (const a of adjuntos) hechos.push(`adj:${a}`)
   for (const k of preguntar) hechos.push(`preg:${k}`, ...(insiste ? [`min:${k}`] : []))
 
+  const pedidoAhora = deCatalogo ? leerPedido(ficha.pedido, n) : null
   const plan = {
     ...base, modo: 'ia', paso: paso.id,
     objetivo: precio?.tipo === 'minimo'
       ? `Explica con amabilidad que el pedido empieza desde ${precio.bloques[0].cantidad} ${n.precios.unidad.varios} (pidió ${ficha.cantidad}) y da ese total. No calcules el de ${ficha.cantidad}.`
-      : economico && deCatalogo && !precio ? 'Dile con amabilidad que lo que vio ya es de lo más accesible de esa línea y sigue con lo que toca. No des montos.'
+      : economico && deCatalogo && !precio ? 'Dile con amabilidad que el modelo nuestro que eligió ya es de los más accesibles de esa línea y sigue con lo que toca. No hables así de lo que vio en otra tienda. No des montos.'
       : economico ? 'Ofrece la opción más accesible con los montos del encargo. No repitas el presupuesto que dijo la persona.' : paso.objetivo,
     saludar: !marcas.saludo_dado && !inicial.length,
     instrucciones: [...recordatorios.map((r) => `Ya se lo habías dicho; recuérdaselo en pocas palabras: «${r}»`), ...sits.filter((s) => s.instruccion).slice(0, 3).map((s) => llenar(s.instruccion, vars))],
     recordatorios,
     texto_inicial: inicial, texto_valor: valor, precio, respuestas, preguntar,
     textos_preguntas: preguntar.map((k) => ({ dato: k, pregunta: llenar(campo(n, k).pregunta, vars) })),
-    no_preguntar: [...n.ficha.campos.filter((c) => ficha[c.id] != null).map((c) => c.id), ...lista(n.ficha.nunca_preguntar).map((c) => c.id)],
+    no_preguntar: [...n.ficha.campos.filter((c) => ficha[c.id] != null && !(reelige && c.id === 'modelo')).map((c) => c.id), ...lista(n.ficha.nunca_preguntar).map((c) => c.id)],
     precio_ya_dado: marcas.precio_dado, adjuntos, adjuntos_ya_enviados: [...marcas.adjuntos].filter((a) => !adjuntos.includes(a)),
     nombre: ficha.nombre || null,
-    datos_del_producto: deCatalogo ? detalles(leerPedido(ficha.pedido, n)) : [],
+    datos_del_producto: deCatalogo ? [...detalles(pedidoAhora), ...nombradosEn(pedidoAhora, mensaje, n).flatMap((p) => detalles({ items: [] }, [p])), ...opcionesDeLinea(pedidoAhora)] : [],
     ejemplo: paso.ejemplo && precio?.tipo !== 'minimo' && !economico ? n.ejemplos[paso.ejemplo] : null,
     hechos,
   }

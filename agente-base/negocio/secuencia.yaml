@@ -7,6 +7,8 @@
 
 siempre_primero: [nombre]         # si falta, es lo primero que se pregunta
 # valor_con_precio: true          # el saludo solo pide el nombre; el valor va antes del primer precio (quita «da: valor»)
+# saluda_al_entregar: true        # si pasa a una persona desde el primer mensaje, también se presenta («sin_saludo: true» en la situación lo evita, p. ej. en una queja)
+# contesta_al_entregar: true      # si en el mensaje que lo pasa a una persona preguntó algo de preguntas.yaml, se le contesta antes
 
 pasos:
   - id: conocer

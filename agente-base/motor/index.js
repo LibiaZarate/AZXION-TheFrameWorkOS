@@ -9,12 +9,12 @@ import { instruccionesEntender, esquemaEntender, limpiarEntender } from './enten
 import { segmentoDe } from './calificar.js'
 import { decidir } from './decidir.js'
 import { bloqueFijo, bloqueVariable, historial, limpiarRedactar, ESQUEMA_REDACTAR } from './redactar.js'
-import { revisar, anteponerValor, FALTA_VALOR } from './revisar.js'
+import { revisar, anteponerValor, FALTA_VALOR, FALTA_PREGUNTA } from './revisar.js'
 import { pausado, entregado } from './seguimiento.js'
 import { llenar, norm, enZona, vacio } from './util.js'
 
 export { seguimiento } from './seguimiento.js'
-export const VERSION = '1.2.3'
+export const VERSION = '1.3.0'
 
 // entrada: { lead, mensaje, conversacion, ahora, con_traza } · opciones: { ia, negocio }
 export async function responder(entrada, { ia, negocio } = {}) {
@@ -66,6 +66,11 @@ export async function responder(entrada, { ia, negocio } = {}) {
       if (fallas.length === 1 && fallas[0] === FALTA_VALOR) {
         const arreglada = anteponerValor(propuesta, plan.texto_valor, max)
         if (!revisar(arreglada, plan, n).length) { propuesta = arreglada; fallas = []; salida.revision.push('el código puso el valor antes del precio') }
+      }
+      // Todo bien y solo olvidó preguntar: la pregunta la pone el código.
+      if (fallas.length === 1 && fallas[0].startsWith(FALTA_PREGUNTA)) {
+        const con = [...propuesta.slice(0, -1), `${propuesta.at(-1)} ${plan.textos_preguntas[0].pregunta}`]
+        if (!revisar(con, plan, n).length) { propuesta = con; fallas = []; salida.revision.push('el código puso la pregunta') }
       }
       if (!fallas.length) mensajes = propuesta
       else salida.revision.push(`intento ${intento}: ${fallas.join(' | ')}`)

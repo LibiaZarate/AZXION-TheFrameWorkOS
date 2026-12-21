@@ -9,7 +9,7 @@ export const DATOS_CATALOGO = ['pedido', 'linea', 'modelo', 'medida', 'piezas', 
 const FRASES = {
   una: '{nombre}: {total}.', varias: '{piezas} × {nombre}: {total} ({unitario} cada una)', total: 'Total: {total}.',
   medidas: '{nombre}: {opciones}.', linea: '{nombre}: desde {desde} hasta {hasta}, según el modelo y la medida.',
-  ejemplos: 'Por ejemplo: {opciones}.', cuales: 'Tenemos {opciones}.', accesible: 'Opciones más accesibles: {opciones}.',
+  ejemplos: 'Por ejemplo: {opciones}.', cuales: 'Tenemos {opciones}.', accesible: 'Opciones más accesibles: {opciones}.', presupuesto: 'Dentro de ese presupuesto: {opciones}.',
 }
 const unir = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`)
 
@@ -56,7 +56,7 @@ export function instruccionesCatalogo(n) {
   return [
     '', '<catalogo>',
     'En «catalogo» devuelve lo que la persona quiere EN ESTE MOMENTO según toda la conversación: si agregó, todos; si cambió de opinión, solo lo nuevo.',
-    '- productos: solo modelos de esta lista que la persona nombró o eligió. Si nombra un modelo sin decir qué mueble o artículo y hay varios con ese nombre, déjalo vacío. Si no nombró ninguno, vacío.',
+    '- productos: solo modelos de esta lista que la persona nombró o eligió. Si nombra un modelo sin decir qué mueble o artículo y hay varios con ese nombre, déjalo vacío. Si lo que dijo es el nombre completo de un modelo, es ese, aunque otro se llame igual y algo más. Si no nombró ninguno, vacío.',
     '- medida: el número de la medida que eligió, o 0 si no la ha dicho. No la deduzcas.',
     '- piezas: cuántas unidades de ese producto; 0 si no lo dijo. Los asientos o personas de un modelo son su medida, no las piezas.',
     '- linea: de qué tipo de producto habla, o "". grupo: el tamaño que pidió aunque no elija modelo, o "".',
@@ -82,6 +82,14 @@ function propias(p) {
   const comunes = new Set(palabras([p.linea.nombre, ...lista(p.linea.palabras)].join(' ')).flatMap((w) => [w, w.replace(/s$/, ''), w.replace(/es$/, '')]))
   const x = palabras(p.nombre).filter((w) => w.length >= 4 && !comunes.has(w) && !['con', 'para', 'sin', 'set', 'juego'].includes(w))
   return x.length ? x : palabras(p.nombre)
+}
+// «Malta» es la Malta, no la Malta Redondo; «Malta redonda» sí es la Redondo.
+const dicha = (texto, w) => dice(texto, w) || (/[oa]$/.test(w) && dice(texto, w.slice(0, -1) + (w.endsWith('o') ? 'a' : 'o')))
+function masExacto(ps, texto) {
+  const llenos = ps.filter((p) => propias(p).every((w) => dicha(texto, w)))
+  const largo = Math.max(0, ...llenos.map((p) => propias(p).length))
+  const mejores = llenos.filter((p) => propias(p).length === largo)
+  return mejores.length === 1 && ps.every((p) => p.linea === mejores[0].linea) ? mejores : ps
 }
 const nombrado = (p, texto) => [...propias(p), ...lista(p.tambien)].some((w) => dice(texto, w))
 
@@ -123,14 +131,27 @@ export function actualizarPedido(previo, crudo, { mensaje, textoLead, textoAgent
   // Nombró «Roble» y hay mesa, silla y banca Roble: se le enseñan, no se adivina.
   // «¿De qué madera son sus muebles?» habla de todo lo que se vende, no de un modelo.
   const general = new Set(palabras(n.negocio.que_vende).flatMap((w) => [w, w.replace(/s$/, ''), w.replace(/es$/, '')]))
-  const cuales = ps.filter((p) => (!linea || p.linea === linea) && [...propias(p), ...lista(p.tambien)].some((w) => w.length >= 4 && !general.has(w) && dice(mensaje, w)) && !previo.items.some((i) => i.p.id === p.id))
+  // «Malta de 6» sin decir qué mueble: si solo un tipo viene en ese tamaño, es ese.
+  const conTamano = (xs) => { const y = tamano ? xs.filter((p) => lista(p.medidas).some((m) => m.grupo === tamano)) : []; return y.length ? y : xs }
+  const cuales = masExacto(conTamano(ps.filter((p) => (!linea || p.linea === linea) && [...propias(p), ...lista(p.tambien)].some((w) => w.length >= 4 && !general.has(w) && dice(mensaje, w)) && !previo.items.some((i) => i.p.id === p.id))), mensaje)
   if (cuales.length === 1) return { ped: { items: [{ p: cuales[0], m: fijo(cuales[0]) ? cuales[0].medidas?.[0] || null : porTamano(cuales[0]), piezas: 1 }], linea: cuales[0].linea, grupo: null }, cuales: [] }
   // Ya había elegido modelo y ahora pregunta por otra cosa: solo cambia si en este mensaje habla de otra línea.
   if (previo.items.length) {
     const otra = linea && !previo.items.some((i) => i.p.linea === linea) && [linea.nombre, ...lista(linea.palabras)].some((w) => dice(mensaje, w) || dice(mensaje, w.replace(/s$/, '')))
+    // «¿Y cuáles sí tienen de 8?»: el modelo que eligió no viene en ese tamaño, se le enseñan los que sí.
+    const otroTamano = !cuales.length && tamano && (!linea || previo.items[0].p.linea === linea) && previo.items.every((i) => i.p.medidas && !i.p.medidas.some((m) => m.grupo === tamano))
+    if (otroTamano) return { ped: previo, cuales: [], consulta: { items: [], linea: previo.items[0].p.linea, grupo } }
     return { ped: previo, cuales: cuales.length <= 8 ? cuales : [], consulta: otra ? { items: [], linea, grupo } : null }
   }
   return { ped: { items: [], linea: linea || previo.linea, grupo: grupo || (linea && linea !== previo.linea ? null : previo.grupo) }, cuales: cuales.length <= 8 ? cuales : [] }
+}
+
+// «25 mil», «entre 30 y 40 mil», «$25,000» → el tope en pesos. Si no se entiende, null.
+export function topeDicho(t) {
+  const s = norm(t).replace(/(\d)[,.](?=\d{3}(?!\d))/g, '$1')
+  const mil = /\d\s*(mil|k)\b/.test(s)
+  const xs = (s.match(/\d+(?:\.\d+)?/g) || []).map(Number).map((x) => (mil && x < 1000 ? x * 1000 : x)).filter((x) => x >= 1000)
+  return xs.length ? Math.max(...xs) : null
 }
 
 // ── El precio en palabras ────────────────────────────────────────────────────
@@ -141,7 +162,7 @@ const delGrupo = (p, g) => { const ms = g ? p.medidas.filter((m) => m.grupo === 
 
 // tipo: pedido (total exacto) · medidas (falta elegir) · cuales (nombre repetido) · linea (rango) · accesible
 //       cotizar (esa línea no tiene precio de lista) · null (todavía no dice qué busca)
-export function cotizarCatalogo(n, ped, { economico = false, cuales = [] } = {}) {
+export function cotizarCatalogo(n, ped, { economico = false, cuales = [], tope = null } = {}) {
   const f = { ...FRASES, ...(n.precios.como_se_dice || {}) }
   const sale = (tipo, clave, renglones, montos) => ({ tipo, clave, texto: renglones.join('\n'), montos, bloques: [{ cantidad: null, lineas: montos.map((total) => ({ total, unitario: total })) }] })
   const montosDe = (t) => t.match(/\$[\d,]+(?:\.\d{2})?/g) || []
@@ -173,6 +194,9 @@ export function cotizarCatalogo(n, ped, { economico = false, cuales = [] } = {})
   const g = ped.grupo
   const ops = l.productos.map((p) => ({ p, v: g ? lista(p.medidas).find((m) => m.grupo === g)?.precio : desde(p), hasta: g ? lista(p.medidas).filter((m) => m.grupo === g).at(-1)?.precio : Math.max(...precios(p)) })).filter((x) => x.v != null).sort((a, b) => a.v - b.v)
   if (!ops.length) return cotizarCatalogo(n, { ...ped, grupo: null })
+  // Dijo cuánto piensa gastar: se enseñan los que sí caben, no todo el rango.
+  const caben = tope ? ops.filter((x) => x.v <= tope) : []
+  if (caben.length) return con('linea', `linea-${l.id}${g ? `-${norm(g).replace(/\W+/g, '')}` : ''}-t${tope}`, [llenar(f.presupuesto, { opciones: caben.slice(-3).map(({ p }) => etiqueta(p, g)).join('; ') })])
   const muestra = ops.length <= 3 ? ops : [ops[0], ops[Math.floor(ops.length / 2)], ops.at(-1)]
   const [min, max] = [ops[0].v, Math.max(...ops.map((x) => x.hasta))]
   return con('linea', `linea-${l.id}${g ? `-${norm(g).replace(/\W+/g, '')}` : ''}`, [
@@ -183,6 +207,10 @@ export function cotizarCatalogo(n, ped, { economico = false, cuales = [] } = {})
 
 // Lo que la IA puede contar de lo que eligió, y dónde verlo. Sale del catálogo, no de su memoria.
 export const detalles = (ped, cuales = []) => (ped.items.length ? ped.items.map((i) => i.p) : cuales.length === 1 ? cuales : []).filter((p) => p.detalle || p.linea.detalle).map((p) => `${p.nombre}: ${[p.detalle, p.linea.detalle].filter(Boolean).join(' ')}`)
+// Qué modelos hay de esa línea y en qué medidas, sin precios. Así no dice «no tengo ese dato».
+export const opcionesDeLinea = (ped) => (!lista(ped.linea?.productos).length ? [] : [`${ped.linea.nombre} que hay: ${ped.linea.productos.map((p) => p.nombre + (fijo(p) ? '' : ` (${p.medidas.map((m) => m.nombre).join('; ')})`)).join(' · ')}`])
+// Modelos que nombró en este mensaje sin elegirlos («¿en qué se diferencia del Pino?»): también se sabe cómo son.
+export const nombradosEn = (ped, mensaje, n) => productos(n).filter((p) => p.linea === ped.linea && !ped.items.some((i) => i.p.id === p.id) && propias(p).every((w) => dicha(mensaje, w))).slice(0, 3)
 export const enlaces = (n, ped) => unir([...new Set((ped.items.length ? ped.items.map((i) => i.p.enlace) : [ped.linea?.enlace]).filter(Boolean))]) || n.catalogo.enlace || ''
 
 // Un modelo que no existe: «Comedor Versalles». Se compara con lo que dijo la persona, el catálogo y el

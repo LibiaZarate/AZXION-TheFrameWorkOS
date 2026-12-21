@@ -5,7 +5,8 @@ import { cargarNegocio } from '../motor/cargar.js'
 import { responder } from '../motor/index.js'
 import { iaSimulada } from '../motor/ia.js'
 import { instruccionesEntender, esquemaEntender } from '../motor/entender.js'
-import { leerPedido, derivados, modelosInventados } from '../motor/catalogo.js'
+import { leerPedido, derivados, modelosInventados, topeDicho } from '../motor/catalogo.js'
+import { cotizar } from '../motor/precios.js'
 import { carpetaCatalogo } from './catalogo-de-prueba/cambios.mjs'
 
 const n = cargarNegocio(carpetaCatalogo())
@@ -105,4 +106,79 @@ test('el tamaño dicho antes se recuerda aunque la IA no reconozca el modelo', a
   const conversacion = [{ emisor: 'lead', texto: 'busco bici rodada 29' }, { emisor: 'agente', texto: '¿Cuál te gustó?' }]
   const s = await hablar('¿la Urbana qué incluye?', { catalogo: cat() }, { lead: { ...YA, pedido: 'Bicicletas (rodada 29)', linea: 'bicicletas' }, conversacion })
   assert.match(s.guardar.pedido, /Bici Urbana \(.*29/); assert.ok(s.guardar.total > 0)
+})
+
+// ── Salieron de 50 pláticas simuladas (dic 2026) ─────────────────────────────
+const conRedonda = () => { const m = structuredClone(n); const l = m.catalogo.lineas.find((x) => x.id === 'bicicletas'); l.productos.push({ ...structuredClone(l.productos.find((p) => p.id === 'bici-sierra')), id: 'bici-sierra-dorado', nombre: 'Bici Sierra Dorado' }); return m }
+const con = (negocio, mensaje, caso, extra = {}) => responder({ lead: YA, conversacion: [], mensaje, ahora: AHORA, con_traza: true, ...extra }, { ia: iaSimulada(caso), negocio })
+
+test('un nombre completo gana a otro que se llama igual y algo más', async () => {
+  const m = conRedonda()
+  const vacio = { catalogo: cat([], 'bicicletas'), situaciones: ['pregunta_precio'] }
+  assert.match((await con(m, '¿cuánto la bici Sierra?', vacio)).guardar.pedido, /^Bici Sierra(?! Dorado)/)
+  assert.match((await con(m, '¿cuánto la bici Sierra dorada?', vacio)).guardar.pedido, /^Bici Sierra Dorado/)
+})
+
+test('dijo su presupuesto: se enseñan los que caben, no todo el rango', async () => {
+  assert.equal(cotizar(n, { pedido: 'Bicicletas', presupuesto: 'unos 6 mil' }).texto, 'Dentro de ese presupuesto: Bici Urbana, desde $5,900.')
+  assert.match(cotizar(n, { pedido: 'Bicicletas', presupuesto: '2 mil' }).texto, /hasta/) // nada cabe: el rango de siempre
+  assert.deepEqual(['25 mil', 'entre 30 y 40 mil', '$25,000', 'poquito', 'para 6'].map(topeDicho), [25000, 40000, 25000, null, null])
+})
+
+test('«está caro» con otras opciones: pregunta cuál le gustó aunque ya tuviera modelo', async () => {
+  const s = await hablar('está caro', { situaciones: ['le_parece_caro'], catalogo: cat() }, { lead: { ...YA, pedido: 'Bici Sierra (Rodada 29)', agente_pasos: 'saludo,valor,precio:bici-sierra.2' } })
+  assert.deepEqual(s.traza.plan.preguntar, ['modelo'])
+})
+
+test('«está caro» sin haber visto precios ni dicho qué busca: no ofrece ni dice que ya es lo más accesible', async () => {
+  const s = await hablar('¿por qué más caro que en otra tienda?', { situaciones: ['le_parece_caro'], catalogo: cat() }, { lead: YA })
+  assert.doesNotMatch(s.traza.plan.objetivo, /más accesible/)
+})
+
+test('«saluda_al_entregar»: también se presenta si pasa a una persona desde el primer mensaje', async () => {
+  const entrega = n.situaciones.find((x) => x.accion === 'entregar' && x.inmediata && !x.la_detecta_el_codigo).id
+  const m = { ...n, secuencia: { ...n.secuencia, saluda_al_entregar: true } }
+  const saludo = n.textos.saludo.slice(0, 5)
+  assert.ok((await con(m, 'hola', { situaciones: [entrega], catalogo: cat() })).mensajes[0].startsWith(saludo))
+  assert.ok(!(await con(n, 'hola', { situaciones: [entrega], catalogo: cat() })).mensajes[0].startsWith(saludo))
+})
+
+test('«contesta_al_entregar»: la duda que sí sabemos se contesta antes de pasarla', async () => {
+  const entrega = n.situaciones.find((x) => x.accion === 'entregar' && x.inmediata && !x.la_detecta_el_codigo).id
+  const q = n.preguntas.find((x) => x.responde && !/\{/.test(x.responde))
+  const m = { ...n, secuencia: { ...n.secuencia, contesta_al_entregar: true } }
+  const caso = { situaciones: [entrega, `pregunta_${q.id}`], catalogo: cat() }
+  assert.ok(todo(await con(m, 'hola', caso)).includes(q.responde))
+  assert.ok(!todo(await con(n, 'hola', caso)).includes(q.responde))
+})
+
+test('una línea sin modelos (taller, cocinas) nunca pregunta cuál modelo', async () => {
+  const s = await hablar('¿cuánto cuesta una reparación?', { catalogo: cat([], 'taller'), situaciones: ['pregunta_precio'] }, { lead: YA })
+  assert.ok(!s.traza.plan.preguntar.some((k) => ['modelo', 'medida'].includes(k)))
+})
+
+test('si se despide y ya tocaba pasarla, se pasa aunque falte un dato', async () => {
+  const cierra = { id: 'adios', descripcion: 'Se despide.', prioridad: 1, accion: 'instruccion', instruccion: 'Despídete.', sin_preguntar: true }
+  const entrega = n.situaciones.find((x) => x.accion === 'entregar' && !x.inmediata && !x.la_detecta_el_codigo) || { id: 'visita_x', descripcion: 'Va a ir.', prioridad: 80, accion: 'entregar', pide: ['nombre'], texto: 'entrega' }
+  const m = { ...n, situaciones: [...n.situaciones.filter((x) => x.id !== entrega.id), entrega, cierra] }
+  const s = await con(m, 'gracias, nos vemos', { situaciones: [entrega.id, 'adios'], catalogo: cat() })
+  assert.equal(s.ruta, 'entregar')
+})
+
+test('«da_precio» al pasar a una persona: se lleva el precio de lo que pidió, una sola vez', async () => {
+  const x = { id: 'aparta_x', descripcion: 'Quiere apartarla.', prioridad: 95, accion: 'entregar', inmediata: true, texto: 'entrega', da_precio: true }
+  const m = { ...n, situaciones: [...n.situaciones, x] }
+  const lead = { ...YA, pedido: 'Bici Sierra (Rodada 29)' }
+  const caso = { situaciones: ['aparta_x'], catalogo: cat() }
+  const con1 = await con(m, 'la quiero', caso, { lead })
+  assert.match(todo(con1), /\$/)
+  const ya = await con(m, 'la quiero', caso, { lead: { ...lead, agente_pasos: 'saludo,valor,precio:bici-sierra.2' } })
+  assert.doesNotMatch(todo(ya), /\$/)
+})
+
+test('«con_monto»: no pregunta si le acomoda el precio de algo que se cotiza', async () => {
+  const k = 'comodo_x'
+  const m = { ...n, ficha: { ...n.ficha, campos: [...n.ficha.campos, { id: k, pregunta: '¿Te acomoda?', solo_despues_de_precio: 'con_monto' }] }, secuencia: { ...n.secuencia, siempre_primero: [k] } }
+  const s = await con(m, '¿cuánto cuesta una reparación?', { catalogo: cat([], 'taller'), situaciones: ['pregunta_precio'] }, { lead: YA })
+  assert.ok(!s.traza.plan.preguntar.includes(k))
 })

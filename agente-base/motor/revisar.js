@@ -5,6 +5,7 @@ import { montosEn, pesos } from './precios.js'
 import { esCatalogo, modelosInventados } from './catalogo.js'
 
 export const FALTA_VALOR = 'Primero di en una o dos líneas qué es y por qué vale (texto_valor), y después el precio.'
+export const FALTA_PREGUNTA = 'Falta la pregunta de este turno: '
 const largas = (t) => [...new Set(norm(t).match(/[a-zñ]{6,}/g) || [])]
 // ¿Aparece el mensaje de valor? Basta con algunas de sus palabras, porque la IA puede acortarlo.
 export const traeValor = (texto, valor) => {
@@ -53,7 +54,8 @@ export function revisar(mensajes, plan, n, { fijo = false } = {}) {
     if (plan.texto_valor && !traeValor(todo.slice(0, primerMonto(todo)), plan.texto_valor)) fallas.push(FALTA_VALOR)
   }
   for (const r of lista(plan.respuestas)) if (r.length <= 140 && !t.includes(norm(r).replace(/[.!]+$/, ''))) fallas.push(`Copia tal cual esta respuesta: «${r}»`)
-  if (lista(plan.preguntar).length && !preguntas) fallas.push(`Falta la pregunta de este turno: ${plan.textos_preguntas[0].pregunta}`)
+  if (plan.saludar && n.negocio.se_presenta_como && !t.includes(norm(n.negocio.se_presenta_como))) fallas.push(`Preséntate: di que eres ${n.negocio.se_presenta_como}.`)
+  if (lista(plan.preguntar).length && !preguntas) fallas.push(`${FALTA_PREGUNTA}${plan.textos_preguntas[0].pregunta}`)
 
   // No volver a preguntar lo que ya se sabe ni lo que nunca se pregunta.
   const vigilados = [...n.ficha.campos, ...lista(n.ficha.nunca_preguntar)].filter((c) => plan.no_preguntar.includes(c.id))

@@ -1,6 +1,6 @@
 // Los montos SIEMPRE salen de aquí. La IA los copia; nunca hace cuentas.
 import { llenar, lista, pesos } from './util.js'
-import { esCatalogo, leerPedido, cotizarCatalogo } from './catalogo.js'
+import { esCatalogo, leerPedido, cotizarCatalogo, topeDicho } from './catalogo.js'
 
 export { pesos }
 
@@ -33,7 +33,7 @@ function bloque(n, q, opciones) {
 //   lista → servicios o paquetes con precio fijo · catalogo → modelos con medidas (catalogo.js) · null → este negocio no da precio por chat
 export function cotizar(n, ficha, { economico = false, catalogo } = {}) {
   const p = n.precios
-  if (esCatalogo(n)) return cotizarCatalogo(n, catalogo?.ped || leerPedido(ficha.pedido, n), { economico, cuales: catalogo?.cuales })
+  if (esCatalogo(n)) return cotizarCatalogo(n, catalogo?.ped || leerPedido(ficha.pedido, n), { economico, cuales: catalogo?.cuales, tope: topeDicho(ficha.presupuesto) })
   if (p.modo === 'no_se_da') return null
   const barata = [...p.opciones].sort((a, b) => a.precio - b.precio)[0]
   const opciones = economico ? [barata] : p.opciones
