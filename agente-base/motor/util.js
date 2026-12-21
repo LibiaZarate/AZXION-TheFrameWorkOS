@@ -9,8 +9,9 @@ export const escapa = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export const lista = (v) => (Array.isArray(v) ? v : v == null ? [] : [v])
 
 // Llena {variables}. La que no exista se queda entre llaves y la revisión la detecta.
+// {te|le}: lo primero sale de tú y lo segundo de usted.
 export function llenar(plantilla, vars = {}) {
-  return (plantilla || '').replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k]))).trim()
+  return (plantilla || '').replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, tu, usted) => (vars.usted ? usted : tu)).replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k]))).trim()
 }
 
 export const sinComentarios = (s) => (s || '').replace(/<!--[\s\S]*?-->/g, '').trim()

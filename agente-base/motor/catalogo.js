@@ -40,7 +40,9 @@ const escribir = ({ items, linea, grupo }) => (items.length
   : linea ? linea.nombre + (grupo ? ` (${grupo})` : '') : null)
 const completo = (i) => fijo(i.p) || !!i.m
 const unitario = (i) => i.m?.precio ?? i.p.precio
-export const totalDe = (ped) => (ped.items.length && ped.items.every(completo) ? Math.round(ped.items.reduce((a, i) => a + unitario(i) * i.piezas, 0) * 100) / 100 : null)
+// Dos modelos del mismo tipo, uno de cada uno («¿el Roble o el Pino?»): los está comparando. No se suman.
+const compara = ({ items }) => items.length > 1 && items.every((i) => i.piezas === 1) && items.some((a) => items.some((b) => a.p.id !== b.p.id && a.p.linea === b.p.linea))
+export const totalDe = (ped) => (ped.items.length && ped.items.every(completo) && !compara(ped) ? Math.round(ped.items.reduce((a, i) => a + unitario(i) * i.piezas, 0) * 100) / 100 : null)
 
 // Todo lo demás se calcula del pedido: así nunca se contradicen.
 export function derivados(ped) {
@@ -186,7 +188,7 @@ export function cotizarCatalogo(n, ped, { economico = false, cuales = [], tope =
       ? llenar(i.piezas > 1 ? f.varias : f.una, { nombre: nombrar(i), piezas: i.piezas, unitario: pesos(unitario(i)), total: pesos(Math.round(unitario(i) * i.piezas * 100) / 100) })
       : llenar(f.medidas, { nombre: i.p.nombre, opciones: delGrupo(i.p, ped.grupo).map((m) => `${m.nombre}, ${pesos(m.precio)}`).join('; ') })))
     if (total != null && ped.items.length > 1) renglones.push(llenar(f.total, { total: pesos(total) }))
-    return con(total == null ? 'medidas' : 'pedido', clave, renglones)
+    return con(ped.items.every(completo) ? 'pedido' : 'medidas', clave, renglones)
   }
   const l = ped.linea
   if (!l) return null

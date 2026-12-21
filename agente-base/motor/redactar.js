@@ -1,6 +1,6 @@
 // Paso 3 · Redactar (IA). Dos bloques: el fijo es idéntico en cada llamada (va con caché y
 // cuesta menos); el variable trae la ficha y el encargo de este turno.
-import { llenar } from './util.js'
+import { llenar, lista } from './util.js'
 import { variables } from './decidir.js'
 import { plano } from './ficha.js'
 import { esCatalogo } from './catalogo.js'
@@ -22,8 +22,11 @@ export function bloqueFijo(n) {
     '- «texto_valor»: úsalo casi tal cual, antes del precio. Puedes acortarlo, no agregarle datos.',
     '- «texto_precio»: cópialo TAL CUAL. No escribas ningún otro monto ni hagas cuentas.',
     '- «respuestas»: cópialas tal cual.',
+    ...(n.secuencia.respuestas_naturales ? ['- «respuestas_con_tus_palabras»: contéstalo como lo diría una persona. Di solo la parte que responde lo que preguntó, sin cambiar ni agregar datos; si trae un enlace, va completo.'] : []),
+    ...(n.negocio.estilo ? ['- «no_digas»: frases que ya usaste o que suenan a sistema: no las escribas. «ya_se_lo_dijiste»: no lo repitas.'] : []),
     ...(n.precios.modo === 'por_cantidad' && Object.keys(n.precios.empaques || {}).length ? [`- Equivalencias: ${Object.entries(n.precios.empaques).map(([e, k]) => `1 ${e} = ${k} ${n.precios.unidad.varios}`).join('; ')}. El encargo ya viene convertido.`] : []),
-    '- Pregunta solo lo de «preguntar», en ese orden. Nunca preguntes lo de «no_preguntar».',
+    '- Pregunta solo lo de «preguntar», en ese orden. Nunca preguntes lo de «no_preguntar». Ajusta la pregunta a lo que pidió (uno o varios, él o ella) sin cambiar qué preguntas.',
+    ...(lista(n.secuencia.pregunta_opcional_en).length ? ['- Si «pregunta_opcional» es true, puedes dejar la pregunta para después y solo contestar, cuando preguntar se sienta forzado.'] : []),
     ...(esCatalogo(n) ? ['- «datos_del_producto»: es lo único que puedes contar de un producto, y solo si ayuda a lo que preguntó. Nombra solo modelos que vengan en el encargo o en la conversación.'] : []),
     '- «adjuntos»: menciona que lo compartes; el sistema lo envía.',
     '</como_trabajas>',
@@ -36,8 +39,9 @@ export function bloqueFijo(n) {
 export function bloqueVariable(plan, ficha, n, correcciones = []) {
   const encargo = {
     objetivo: plan.objetivo, saludar: plan.saludar, ...(plan.saludar && n.negocio.se_presenta_como ? { se_presenta_como: n.negocio.se_presenta_como } : {}), tratamiento: plan.tratamiento, instrucciones: plan.instrucciones,
-    texto_inicial: plan.texto_inicial, texto_valor: plan.texto_valor, texto_precio: plan.precio?.texto || null, respuestas: plan.respuestas,
-    preguntar: plan.textos_preguntas, no_preguntar: plan.no_preguntar, adjuntos: plan.adjuntos.map((a) => n.negocio.adjuntos[a]),
+    texto_inicial: plan.texto_inicial, texto_valor: plan.texto_valor, texto_precio: plan.precio?.texto || null, respuestas: plan.respuestas.filter((r) => !lista(plan.respuestas_libres).includes(r)), ...(plan.respuestas_libres?.length ? { respuestas_con_tus_palabras: plan.respuestas_libres } : {}),
+    ...(plan.estilo ? { no_digas: [...plan.estilo.usadas, ...plan.estilo.evitar], ya_se_lo_dijiste: plan.estilo.ya_dicho.map((x) => x.que) } : {}),
+    preguntar: plan.textos_preguntas, ...(plan.pregunta_opcional ? { pregunta_opcional: true } : {}), no_preguntar: plan.no_preguntar, adjuntos: plan.adjuntos.map((a) => n.negocio.adjuntos[a]),
     ...(plan.datos_del_producto?.length ? { datos_del_producto: plan.datos_del_producto } : {}),
   }
   const sabida = Object.fromEntries(Object.entries(ficha).filter(([, v]) => v != null))

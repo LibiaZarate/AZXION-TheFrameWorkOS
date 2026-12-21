@@ -33,7 +33,7 @@ export function variables(n, ficha, ahora) {
   return v
 }
 
-export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, ahora, mensaje = '', tratamiento = 'tu', catalogo = null }, n) {
+export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, ahora, mensaje = '', tratamiento = 'tu', catalogo = null, textoLead = '' }, n) {
   const f = n.negocio.formato
   const ctx = { ficha, segmento, ahora, n }
   const unaVez = (k) => !!campo(n, k)?.una_vez
@@ -56,7 +56,7 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
   for (const x of [...sits, ...preguntas]) anotar(ficha, cambios, x.anota)
 
   const deCatalogo = esCatalogo(n)
-  const vars = variables(n, ficha, ahora)
+  const vars = { ...variables(n, ficha, ahora), usted: tratamiento === 'usted' }
   const propuestos = [...sits, ...preguntas].map((s) => s.estatus).filter(Boolean)
   const estatus = estatusDe(propuestos, ctx)
   const recordar = sits.filter((s) => s.si_se_repite).map((s) => `sit:${s.id}`)
@@ -84,8 +84,23 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
     const monto = cot?.texto && !marcas.precios.has(cot.clave) ? cot : null
     // «acompana»: su texto sale aunque se pase por otro motivo (la visita anotada no se pierde).
     const ademas = sits.filter((s) => s.accion === 'entregar' && s.acompana && s.texto && s !== propio).map((s) => llenar(n.textos[s.texto], vars))
-    const mensajes = [[saluda, propio && llenar(n.textos[propio.texto], vars), ...ademas, monto?.texto, ...dudas].filter(Boolean).join('\n'), llenar(n.textos.entrega, vars) + frase].filter(Boolean)
-    return { ...base, modo: 'fijo', paso: 'entrega', entrega: { si: true, motivo }, mensajes: juntar(mensajes, f.mensajes_max), hechos: ['saludo', 'entrega', ...(monto ? [`precio:${monto.clave}`] : []), ...recordar] }
+    const mensajes = [[saluda, propio && llenar(n.textos[propio.texto], vars), ...ademas, monto?.texto, ...dudas].filter(Boolean).join('\n'), sits.some((s) => s.sin_aviso) ? '' : llenar(n.textos.entrega, vars) + frase].filter(Boolean)
+    const hechos = ['saludo', 'entrega', ...(monto ? [`precio:${monto.clave}`] : []), ...recordar]
+    const fijo = { ...base, modo: 'fijo', paso: 'entrega', entrega: { si: true, motivo }, mensajes: juntar(mensajes, f.mensajes_max), hechos }
+    // «entrega_natural»: el cierre lo escribe la IA, respondiendo a lo último que dijo. Si no pasa la revisión, salen los textos de arriba.
+    // Quejas y lo marcado «texto_fijo» no se arriesgan.
+    const activas = sits.filter((s) => s.accion === 'entregar')
+    if (!n.secuencia.entrega_natural || activas.some((s) => s.sin_saludo || s.texto_fijo)) return fijo
+    const di = [propio && llenar(n.textos[propio.texto], vars), ...ademas, ...dudas].filter(Boolean)
+    return {
+      ...fijo, modo: 'ia', cierra_platica: true,
+      objetivo: 'Es tu último mensaje: despídete retomando lo que la persona acaba de decir y deja claro que una persona del equipo sigue con ella por aquí.',
+      instrucciones: ['No hagas ninguna pregunta. No digas a qué hora le van a escribir ni prometas nada. No le hagas un resumen de sus datos. Que el equipo sigue con ella va dentro de una frase sobre lo suyo, no como aviso suelto al final. Lo que preguntó y tú sí sabes (horario, dirección, algo ya platicado) lo contestas tú; no se lo dejes al equipo.', ...(di.length ? [`Di también esto, con tus palabras y sin copiarlo: ${di.map((x) => `«${x}»`).join(' ')}`] : [])],
+      saludar: !marcas.saludo_dado, texto_inicial: [], texto_valor: null, precio: monto, respuestas: [], respuestas_libres: [], recordatorios: [],
+      preguntar: [], textos_preguntas: [], no_preguntar: [], precio_ya_dado: marcas.precio_dado, adjuntos: [], nombre: ficha.nombre || null, datos_del_producto: [], ejemplo: n.ejemplos.cierre || null,
+      debe_decir: [...new Set(activas.flatMap((s) => lista(s.no_puede_faltar)))].map((k) => ficha[k]).filter(Boolean), permitido: di,
+      respaldo: fijo.mensajes, estilo: estiloDe(n, marcas, base),
+    }
   }
   let paso
   const preEntrega = (pide) => ({ id: 'antes_de_entregar', objetivo: `Antes de pasarla con su ${n.negocio.quien_atiende}, consigue lo que falta.`, pide })
@@ -129,15 +144,17 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
 
   // 5 · Respuestas escritas por el negocio. Si ya se mandó una, se recuerda con otras palabras en vez de copiarla.
   const respuestas = []
+  const respuestas_libres = []
   const recordatorios = []
-  const agrega = (t) => {
+  const agrega = (t, libre) => {
     const r = llenar(t, vars)
     if (!r) return
     const va = marcas.texto_agente.includes(norm(r).slice(0, 60)) ? recordatorios : respuestas
     if (!va.includes(r)) va.push(r)
+    if (libre && va === respuestas) respuestas_libres.push(r)
   }
   if (sinPrecio) agrega(porCotizar ? propuesto.respuesta : n.precios.respuesta)
-  for (const x of [...preguntas, ...sits]) if (x.responde) agrega(x.responde)
+  for (const x of [...preguntas, ...sits]) if (x.responde) agrega(x.responde, n.secuencia.respuestas_naturales && !x.tal_cual)
   const inicial = sits.filter((s) => s.accion === 'responder_y_seguir').map((s) => llenar(n.textos[s.texto], vars))
 
   // 6 · Valor: qué es y por qué vale, antes del primer precio. Con «valor_con_precio» el saludo va sin él.
@@ -169,6 +186,15 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
   if (sits.some((s) => s.sin_preguntar)) posibles = []
   const preguntar = posibles.slice(0, Math.max(0, Math.min(cupo, f.preguntas_por_turno ?? f.preguntas_max)))
 
+  // Si ella hizo una pregunta y ya se le venía preguntando, esta vez se puede contestar sin preguntar de vuelta.
+  // «Necesito sillas y mesas»: ya dijo qué busca aunque no haya una sola línea.
+  const yaDijoQue = deCatalogo && n.catalogo.lineas.some((l) => [l.nombre, ...lista(l.palabras)].some((w) => dice(textoLead, w)))
+  const comoPregunta = (k) => llenar((yaDijoQue && campo(n, k).pregunta_si_ya_dijo) || campo(n, k).pregunta, vars)
+  // Tampoco se repite la misma pregunta dos veces seguidas si aún no puede contestarla.
+  const opcionales = lista(n.secuencia.pregunta_opcional_en)
+  const pregunta_opcional = !insiste && !!opcionales.length && ((opcionales.includes(paso.id) && mensaje.includes('?') && marcas.ultimo_agente.includes('?'))
+    || preguntar.some((k) => norm(marcas.ultimo_agente).includes(norm(comoPregunta(k)))))
+
   // 8 · Archivos: cada uno una vez, salvo que la persona lo pida.
   const pedidosAdj = new Set([...sits, ...preguntas].flatMap((s) => lista(s.adjuntos)))
   const adjuntos = [...new Set([...lista(paso.adjuntos), ...pedidosAdj])].filter((a) => pedidosAdj.has(a) || !marcas.adjuntos.has(a))
@@ -188,9 +214,9 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
       : economico ? 'Ofrece la opción más accesible con los montos del encargo. No repitas el presupuesto que dijo la persona.' : paso.objetivo,
     saludar: !marcas.saludo_dado && !inicial.length,
     instrucciones: [...recordatorios.map((r) => `Ya se lo habías dicho; recuérdaselo en pocas palabras: «${r}»`), ...sits.filter((s) => s.instruccion).slice(0, 3).map((s) => llenar(s.instruccion, vars))],
-    recordatorios,
-    texto_inicial: inicial, texto_valor: valor, precio, respuestas, preguntar,
-    textos_preguntas: preguntar.map((k) => ({ dato: k, pregunta: llenar(campo(n, k).pregunta, vars) })),
+    recordatorios, estilo: estiloDe(n, marcas, base),
+    texto_inicial: inicial, texto_valor: valor, precio, respuestas, respuestas_libres, preguntar,
+    textos_preguntas: preguntar.map((k) => ({ dato: k, pregunta: comoPregunta(k) })), pregunta_opcional,
     no_preguntar: [...n.ficha.campos.filter((c) => ficha[c.id] != null && !(reelige && c.id === 'modelo')).map((c) => c.id), ...lista(n.ficha.nunca_preguntar).map((c) => c.id)],
     precio_ya_dado: marcas.precio_dado, adjuntos, adjuntos_ya_enviados: [...marcas.adjuntos].filter((a) => !adjuntos.includes(a)),
     nombre: ficha.nombre || null,
@@ -200,6 +226,18 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
   }
   plan.respaldo = respaldo(plan, n, vars)
   return plan
+}
+
+// Qué evitar para no sonar a sistema: lo que nunca se dice, lo que ya dijo hace poco y lo que solo se dice una vez.
+function estiloDe(n, marcas, base) {
+  const e = n.negocio.estilo
+  if (!e) return null
+  const pasa = [...base.situaciones, ...base.preguntas_frecuentes.map((q) => `pregunta_${q}`)]
+  return {
+    evitar: lista(e.evitar), usadas: lista(e.muletillas).filter((x) => dice(marcas.texto_reciente || '', x)),
+    ya_dicho: lista(e.una_vez).filter((x) => lista(x.frases).some((q) => (marcas.texto_agente || '').includes(norm(q))) && !lista(x.salvo).some((s) => pasa.includes(s))),
+    anteriores: marcas.texto_agente || '',
+  }
 }
 
 // Si la IA falla dos veces sale esto: textos del negocio, con todo lo que tocaba decir.

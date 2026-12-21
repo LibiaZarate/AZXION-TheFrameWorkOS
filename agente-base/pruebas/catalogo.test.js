@@ -1,4 +1,6 @@
 // «modo: catalogo»: muchos modelos con medidas. Sin IA y sin costo.
+import { totalDe } from '../motor/catalogo.js'
+import { llenar } from '../motor/util.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cargarNegocio } from '../motor/cargar.js'
@@ -181,4 +183,34 @@ test('«con_monto»: no pregunta si le acomoda el precio de algo que se cotiza',
   const m = { ...n, ficha: { ...n.ficha, campos: [...n.ficha.campos, { id: k, pregunta: '¿Te acomoda?', solo_despues_de_precio: 'con_monto' }] }, secuencia: { ...n.secuencia, siempre_primero: [k] } }
   const s = await con(m, '¿cuánto cuesta una reparación?', { catalogo: cat([], 'taller'), situaciones: ['pregunta_precio'] }, { lead: YA })
   assert.ok(!s.traza.plan.preguntar.includes(k))
+})
+
+test('{tú|usted}: los textos del negocio cambian según cómo hable la persona', () => {
+  assert.equal(llenar('{Te|Le} esperamos, {nombre}.', { nombre: 'Ana' }), 'Te esperamos, Ana.')
+  assert.equal(llenar('{Te|Le} esperamos, {nombre}.', { nombre: 'Ana', usted: true }), 'Le esperamos, Ana.')
+})
+
+test('«entrega_natural»: el cierre lo escribe la IA; si pregunta o no dice quién sigue, sale el texto del negocio', async () => {
+  const x = { id: 'pasa_x', descripcion: 'Pasa.', prioridad: 95, accion: 'entregar', inmediata: true, texto: 'entrega' }
+  const m = { ...n, secuencia: { ...n.secuencia, entrega_natural: true }, situaciones: [...n.situaciones, x] }
+  const caso = { situaciones: ['pasa_x'], catalogo: cat() }
+  const bien = await con(m, 'gracias', { ...caso, redacta: [['Va, una persona del equipo te sigue ayudando por aquí.']] }, { lead: YA })
+  assert.equal(bien.ruta, 'entregar'); assert.match(todo(bien), /^Va, una persona/)
+  const mal = await con(m, 'gracias', { ...caso, redacta: [['¿Algo más?'], ['¿Algo más?']] }, { lead: YA })
+  assert.equal(mal.ruta, 'entregar'); assert.doesNotMatch(todo(mal), /Algo más/)
+  const fija = await con({ ...m, situaciones: [...n.situaciones, { ...x, texto_fijo: true }] }, 'gracias', { ...caso, redacta: [['No debe salir, equipo.']] }, { lead: YA })
+  assert.doesNotMatch(todo(fija), /No debe salir/)
+})
+
+test('estilo: pide otra versión si suena a sistema, pero nunca manda el respaldo por eso', async () => {
+  const m = { ...n, negocio: { ...n.negocio, estilo: { evitar: ['tomo nota'] } } }
+  const s = await con(m, 'hola', { catalogo: cat(), redacta: [['Hola, tomo nota. ¿Con quién hablo?'], ['Hola, tomo nota otra vez. ¿Con quién hablo?']] })
+  assert.ok(!s.revision.some((x) => /respaldo/.test(x)))
+})
+
+test('comparar dos modelos del mismo tipo no los suma; pedir varias piezas sí', () => {
+  const [a, b] = n.catalogo.lineas.find((l) => l.productos?.length > 1).productos
+  const it = (p, piezas = 1) => ({ p, m: p.medidas?.[0] || null, piezas })
+  assert.equal(totalDe({ items: [it(a), it(b)] }), null)
+  assert.ok(totalDe({ items: [it(a, 2), it(b)] }) > 0)
 })

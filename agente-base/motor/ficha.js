@@ -45,6 +45,9 @@ export function marcas(lead, conversacion) {
     precio_dado: precios.size > 0,
     precios, preguntados: con('preg:'), minimos: con('min:'), adjuntos: con('adj:'), situaciones: con('sit:'),
     texto_agente: norm(delAgente.join('\n')),
+    texto_reciente: norm(delAgente.slice(-4).join('\n')),
+    usted: h.has('usted'),
+    ultimo_agente: delAgente.at(-1) || '',
   }
 }
 

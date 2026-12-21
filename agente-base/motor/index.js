@@ -9,12 +9,12 @@ import { instruccionesEntender, esquemaEntender, limpiarEntender } from './enten
 import { segmentoDe } from './calificar.js'
 import { decidir } from './decidir.js'
 import { bloqueFijo, bloqueVariable, historial, limpiarRedactar, ESQUEMA_REDACTAR } from './redactar.js'
-import { revisar, anteponerValor, FALTA_VALOR, FALTA_PREGUNTA } from './revisar.js'
+import { revisar, revisarEstilo, ponerPrecio, anteponerValor, FALTA_VALOR, FALTA_PREGUNTA } from './revisar.js'
 import { pausado, entregado } from './seguimiento.js'
 import { llenar, norm, enZona, vacio } from './util.js'
 
 export { seguimiento } from './seguimiento.js'
-export const VERSION = '1.3.0'
+export const VERSION = '1.4.0'
 
 // entrada: { lead, mensaje, conversacion, ahora, con_traza } · opciones: { ia, negocio }
 export async function responder(entrada, { ia, negocio } = {}) {
@@ -42,7 +42,9 @@ export async function responder(entrada, { ia, negocio } = {}) {
 
   // 2 · Decidir
   const marcas = leerMarcas(lead, entrada.conversacion)
-  const plan = decidir({ ficha, cambios, marcas, detectadas: ent.situaciones, segmento, ahora, mensaje, tratamiento: ent.tratamiento, catalogo }, n)
+  // Si ya se le habló de usted, se sigue de usted: cambiar a media plática se nota.
+  const tratamiento = marcas.usted ? 'usted' : ent.tratamiento
+  const plan = decidir({ ficha, cambios, marcas, detectadas: ent.situaciones, segmento, ahora, mensaje, tratamiento, catalogo, textoLead }, n)
 
   plan.dijo = textoLead
 
@@ -56,6 +58,7 @@ export async function responder(entrada, { ia, negocio } = {}) {
     const fijo = bloqueFijo(n)
     const max = n.negocio.formato.mensajes_max
     let fallas = []
+    let reserva = null // correcta, aunque suene mejorable
     for (let intento = 1; intento <= 2 && !mensajes; intento++) {
       encargo = bloqueVariable(plan, ficha, n, fallas)
       const inicio = plan.texto_inicial.map((x) => norm(x).slice(0, 24))
@@ -63,6 +66,11 @@ export async function responder(entrada, { ia, negocio } = {}) {
       // El texto inicial sale en el primer mensaje, para no mandar (ni pagar) uno más.
       let propuesta = plan.texto_inicial.length ? [[...plan.texto_inicial, propios[0]].filter(Boolean).join('\n'), ...propios.slice(1)] : propios
       fallas = revisar(propuesta, plan, n)
+      // Todo lo demás bien y olvidó el precio: lo pone el código, antes de la pregunta.
+      if (plan.precio && fallas.some((x) => x.includes(plan.precio.texto))) {
+        const con = ponerPrecio(propuesta, plan, max)
+        if (!revisar(con, plan, n).length) { propuesta = con; fallas = [] }
+      }
       if (fallas.length === 1 && fallas[0] === FALTA_VALOR) {
         const arreglada = anteponerValor(propuesta, plan.texto_valor, max)
         if (!revisar(arreglada, plan, n).length) { propuesta = arreglada; fallas = []; salida.revision.push('el código puso el valor antes del precio') }
@@ -72,7 +80,12 @@ export async function responder(entrada, { ia, negocio } = {}) {
         const con = [...propuesta.slice(0, -1), `${propuesta.at(-1)} ${plan.textos_preguntas[0].pregunta}`]
         if (!revisar(con, plan, n).length) { propuesta = con; fallas = []; salida.revision.push('el código puso la pregunta') }
       }
-      if (!fallas.length) mensajes = propuesta
+      if (!fallas.length) {
+        const suena = revisarEstilo(propuesta, plan)
+        if (!suena.length || intento === 2) mensajes = suena.length && reserva?.suena.length <= suena.length ? reserva.propuesta : propuesta
+        else { reserva = { propuesta, suena }; fallas = suena; salida.estilo = suena }
+      }
+      else if (reserva) mensajes = reserva.propuesta
       else salida.revision.push(`intento ${intento}: ${fallas.join(' | ')}`)
     }
     if (!mensajes) {
@@ -80,6 +93,9 @@ export async function responder(entrada, { ia, negocio } = {}) {
       salida.revision.push('salió el texto de respaldo', ...revisar(mensajes, plan, n, { fijo: true }).map((x) => `texto fijo: ${x}`))
     }
   }
+
+  // Lo que no llegó a preguntarse no cuenta como preguntado.
+  if (plan.modo === 'ia' && !mensajes.join(' ').includes('?')) plan.hechos = plan.hechos.filter((h) => !/^(preg|min):/.test(h))
 
   // 5 · Qué mandar y qué guardar
   const z = enZona(ahora, n.negocio.zona_horaria)
@@ -89,7 +105,7 @@ export async function responder(entrada, { ia, negocio } = {}) {
   salida.paso = plan.paso
   salida.situaciones = [...plan.situaciones, ...plan.preguntas_frecuentes.map((q) => `pregunta_${q}`)]
   salida.segmento = segmento
-  salida.guardar = { ...aColumnas(cambios, n), agente_pasos: [...new Set([...pasosHechos(lead), ...plan.hechos])].join(','), estatus_agente: plan.estatus || f.estatus_agente || '' }
+  salida.guardar = { ...aColumnas(cambios, n), agente_pasos: [...new Set([...pasosHechos(lead), ...plan.hechos, ...(tratamiento === 'usted' ? ['usted'] : [])])].join(','), estatus_agente: plan.estatus || f.estatus_agente || '' }
   if (segmento) salida.guardar.segmento = segmento.id
   salida.ruta = plan.entrega?.si ? 'entregar' : plan.cierra ? 'cerrar' : 'responder'
   if (plan.cierra) salida.guardar.cerrado_at = `${z.fecha} ${z.hora}`

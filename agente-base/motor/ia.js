@@ -80,7 +80,7 @@ export function iaSimulada(caso = {}) {
       llamadas.redactar++
       if (colas.redactar.length) return { mensajes: colas.redactar.shift() }
       const e = JSON.parse(variable.match(/<encargo>\n([\s\S]*?)\n<\/encargo>/)[1])
-      const partes = [e.saludar && (e.se_presenta_como ? `¡Hola! Soy ${e.se_presenta_como}.` : '¡Hola!'), e.texto_valor, e.texto_precio, ...e.respuestas, e.preguntar.map((p) => p.pregunta).join(' ')].filter(Boolean)
+      const partes = [e.saludar && (e.se_presenta_como ? `¡Hola! Soy ${e.se_presenta_como}.` : '¡Hola!'), e.texto_valor, e.texto_precio, ...e.respuestas, ...(e.respuestas_con_tus_palabras || []), ...(e.objetivo?.startsWith('Es tu último') ? [e.instrucciones[1], 'Una persona del equipo sigue por aquí.'] : []), e.preguntar.map((p) => p.pregunta).join(' ')].filter(Boolean)
       return { mensajes: [partes.join('\n') || 'Con gusto.'] }
     },
   }

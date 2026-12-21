@@ -6,6 +6,11 @@ import { esCatalogo, modelosInventados } from './catalogo.js'
 
 export const FALTA_VALOR = 'Primero di en una o dos líneas qué es y por qué vale (texto_valor), y después el precio.'
 export const FALTA_PREGUNTA = 'Falta la pregunta de este turno: '
+// «Tal cual» acepta que la una a su frase («depende del modelo, así que el equipo te confirma…»), no que la cambie.
+const casiIgual = (r, t) => {
+  const p = [...new Set(norm(r).match(/[a-zñ]{4,}|\d+/g) || [])]
+  return t.includes(norm(r).replace(/[.!]+$/, '')) || (p.length > 3 && p.filter((w) => t.includes(w)).length / p.length >= 0.85)
+}
 const largas = (t) => [...new Set(norm(t).match(/[a-zñ]{6,}/g) || [])]
 // ¿Aparece el mensaje de valor? Basta con algunas de sus palabras, porque la IA puede acortarlo.
 export const traeValor = (texto, valor) => {
@@ -28,7 +33,7 @@ export function revisar(mensajes, plan, n, { fijo = false } = {}) {
   if ((todo.match(/\p{Extended_Pictographic}/gu) || []).length > f.emojis_max) fallas.push(`Usaste demasiados emojis; el máximo es ${f.emojis_max}.`)
 
   // Montos: solo los del encargo. Cualquier otro lo inventó la IA.
-  const escritos = plan.modo === 'fijo' ? [todo] : [plan.precio?.texto, plan.texto_valor, ...lista(plan.respuestas), ...lista(plan.recordatorios), ...lista(plan.texto_inicial), ...lista(plan.textos_preguntas).map((p) => p.pregunta)]
+  const escritos = plan.modo === 'fijo' ? [todo] : [plan.precio?.texto, plan.texto_valor, ...lista(plan.respuestas), ...lista(plan.recordatorios), ...lista(plan.texto_inicial), ...lista(plan.textos_preguntas).map((p) => p.pregunta), ...lista(plan.permitido)]
   const permitidos = new Set(montosEn([...escritos, ...lista(plan.precio?.montos)].join(' ')))
   const inventados = montosEn(todo).filter((x) => !permitidos.has(x))
   if (inventados.length) fallas.push(`Quita ${inventados.map(pesos).join(', ')}: no viene en el encargo.${plan.precio_ya_dado && !plan.precio ? ' El precio ya se dio.' : ''}`)
@@ -53,9 +58,20 @@ export function revisar(mensajes, plan, n, { fijo = false } = {}) {
     if (faltan.length) fallas.push(`Copia esta frase tal cual: «${plan.precio.texto}»`)
     if (plan.texto_valor && !traeValor(todo.slice(0, primerMonto(todo)), plan.texto_valor)) fallas.push(FALTA_VALOR)
   }
-  for (const r of lista(plan.respuestas)) if (r.length <= 140 && !t.includes(norm(r).replace(/[.!]+$/, ''))) fallas.push(`Copia tal cual esta respuesta: «${r}»`)
+  if (plan.cierra_platica) {
+    if (preguntas) fallas.push('Es el cierre: no hagas preguntas.')
+    if (!/equipo|una persona|propietari/.test(t)) fallas.push('Di que una persona del equipo sigue con ella por aquí.')
+    for (const d of lista(plan.debe_decir)) if (!(norm(d).match(/[a-zñ]{4,}|\d+/g) || [norm(d)]).some((w) => t.includes(w))) fallas.push(`No puede faltar: «${d}».`)
+  }
+  const libres = lista(plan.respuestas_libres)
+  for (const r of libres) {
+    const enlaces = r.match(/https?:\S+/g) || [], numeros = r.replace(/https?:\S+/g, '').match(/\d+/g) || [], p = largas(r)
+    // Puede contestar solo la parte que le preguntaron («hoy abrimos hasta las 20:00»), pero algo de la respuesta tiene que estar.
+    if (enlaces.some((d) => !todo.includes(d)) || (numeros.length && !numeros.some((d) => todo.includes(d))) || p.filter((w) => t.includes(w.slice(0, 6))).length < Math.min(numeros.length ? 1 : 2, p.length)) fallas.push(`Te faltó contestar bien esto: «${r}»`)
+  }
+  for (const r of lista(plan.respuestas)) if (!libres.includes(r) && r.length <= 140 && !casiIgual(r, t)) fallas.push(`Copia tal cual esta respuesta: «${r}»`)
   if (plan.saludar && n.negocio.se_presenta_como && !t.includes(norm(n.negocio.se_presenta_como))) fallas.push(`Preséntate: di que eres ${n.negocio.se_presenta_como}.`)
-  if (lista(plan.preguntar).length && !preguntas) fallas.push(`${FALTA_PREGUNTA}${plan.textos_preguntas[0].pregunta}`)
+  if (lista(plan.preguntar).length && !preguntas && !plan.pregunta_opcional) fallas.push(`${FALTA_PREGUNTA}${plan.textos_preguntas[0].pregunta}`)
 
   // No volver a preguntar lo que ya se sabe ni lo que nunca se pregunta.
   const vigilados = [...n.ficha.campos, ...lista(n.ficha.nunca_preguntar)].filter((c) => plan.no_preguntar.includes(c.id))
@@ -72,6 +88,33 @@ export function revisar(mensajes, plan, n, { fijo = false } = {}) {
   const nombre = norm(plan.nombre)
   if (nombre.length > 1 && mensajes.filter((m) => new RegExp(`\\b${escapa(nombre)}\\b`).test(norm(m))).length > 1) fallas.push('Usa su nombre una sola vez.')
   return [...new Set(fallas)]
+}
+
+// Cómo suena. Estas fallas piden otra versión, pero nunca mandan el texto de respaldo.
+const DE_TU = /\b(te|tu|tus|ti|contigo|tienes|quieres|puedes|gustaria verte|prefieres|dime|cuentame|necesitas|buscas)\b/
+const DE_USTED = /\b(usted|su visita|su nombre|le gustaria|le queda|digame|cuenteme|quiere usted|puede usted)\b/
+export function revisarEstilo(mensajes, plan) {
+  const e = plan.estilo
+  if (!e) return []
+  const fuera = [plan.precio?.texto, plan.texto_valor, ...lista(plan.respuestas), ...lista(plan.texto_inicial), ...lista(plan.textos_preguntas).map((p) => p.pregunta)].filter(Boolean)
+  const mio = norm(fuera.reduce((x, y) => x.split(y).join(' '), mensajes.join('\n')))
+  const fallas = []
+  for (const x of [...e.usadas, ...e.evitar]) if (new RegExp(`(^|[^a-z0-9ñ])${escapa(norm(x))}`).test(mio)) fallas.push(`Quita «${x}» y dilo como lo diría una persona, o no lo digas.`)
+  for (const x of e.ya_dicho) if (lista(x.frases).some((q) => mio.includes(norm(q)))) fallas.push(`Ya le dijiste ${x.que}: no lo repitas.`)
+  for (const o of mio.split(/[.!?]+\s/).map((x) => x.trim())) if (o.length > 30 && e.anteriores.includes(o)) fallas.push(`Ya habías dicho «${o}»: no lo repitas.`)
+  if (plan.tratamiento === 'usted' ? DE_TU.test(mio) : DE_USTED.test(mio)) fallas.push(`Escribe todo de ${plan.tratamiento === 'usted' ? 'usted' : 'tú'}.`)
+  return [...new Set(fallas)]
+}
+
+// La IA a veces anuncia el precio y no lo escribe. Va en su propio renglón, antes de la pregunta final.
+export function ponerPrecio(mensajes, plan, max) {
+  const todo = mensajes.join('\n')
+  const bloque = [plan.texto_valor && !traeValor(todo, plan.texto_valor) && plan.texto_valor, plan.precio.texto].filter(Boolean).join('\n')
+  const ultimo = mensajes.at(-1) || ''
+  const i = ultimo.lastIndexOf('¿')
+  const antes = i < 0 ? ultimo : ultimo.slice(0, i).trim(), pregunta = i < 0 ? '' : ultimo.slice(i)
+  const cola = [bloque, pregunta].filter(Boolean).join('\n')
+  return mensajes.length < max && antes ? [...mensajes.slice(0, -1), antes, cola] : [...mensajes.slice(0, -1), [antes, cola].filter(Boolean).join('\n')]
 }
 
 // Si lo único que falla es el orden, se arregla sin pagar otra llamada.
