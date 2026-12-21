@@ -1,7 +1,7 @@
 {
   "name": "agente-base",
   "private": true,
-  "version": "1.2.2",
+  "version": "1.2.3",
   "type": "module",
   "description": "Agente de ventas replicable: el motor no se toca, el negocio se llena en negocio/",
   "engines": { "node": ">=20" },

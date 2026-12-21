@@ -6,6 +6,7 @@
 #   pide           qué pregunta en este paso
 
 siempre_primero: [nombre]         # si falta, es lo primero que se pregunta
+# valor_con_precio: true          # el saludo solo pide el nombre; el valor va antes del primer precio (quita «da: valor»)
 
 pasos:
   - id: conocer

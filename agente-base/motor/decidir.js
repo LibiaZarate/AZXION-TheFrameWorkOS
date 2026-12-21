@@ -126,8 +126,8 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
   for (const x of [...preguntas, ...sits]) if (x.responde) agrega(x.responde)
   const inicial = sits.filter((s) => s.accion === 'responder_y_seguir').map((s) => llenar(n.textos[s.texto], vars))
 
-  // 6 · Valor: qué es y por qué vale, antes del primer precio.
-  const llevaValor = !marcas.valor_dado && (!!precio || paso.da === 'valor' || !marcas.saludo_dado)
+  // 6 · Valor: qué es y por qué vale, antes del primer precio. Con «valor_con_precio» el saludo va sin él.
+  const llevaValor = !marcas.valor_dado && (!!precio || paso.da === 'valor' || (!marcas.saludo_dado && !n.secuencia.valor_con_precio))
   const ruta = ficha[n.ficha.dato_ruta]
   const valor = llevaValor ? llenar(n.textos[`valor-${ruta}`] || n.textos.valor, vars) : null
 

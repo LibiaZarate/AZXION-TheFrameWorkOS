@@ -174,3 +174,12 @@ test('un archivo mal escrito dice cuál y qué', () => {
     assert.throws(() => cargarNegocio(d), error)
   }
 })
+test('«valor_con_precio»: el saludo solo pide el nombre y el valor llega con el precio', async () => {
+  const pasos = n.secuencia.pasos.map((p) => (p.da === 'valor' ? { ...p, da: undefined, listo_si: p.listo_si.filter((x) => x !== 'valor_dado') } : p))
+  const m = { ...n, secuencia: { ...n.secuencia, pasos, valor_con_precio: true } }
+  const p = (mensaje, dijo, situaciones, negocio = m) => responder({ lead: {}, conversacion: [], mensaje, ahora: AHORA, con_traza: true }, { ia: iaSimulada({ dijo, situaciones }), negocio })
+  const hola = await p('hola', {}, [])
+  assert.equal(hola.traza.plan.texto_valor, null); assert.deepEqual(hola.traza.plan.preguntar, ['nombre'])
+  assert.ok((await p('precio para 50', { cantidad: 50 }, ['pregunta_precio'])).traza.plan.texto_valor)
+  assert.ok((await p('hola', {}, [], n)).traza.plan.texto_valor, 'sin la opción, todo sigue igual')
+})
