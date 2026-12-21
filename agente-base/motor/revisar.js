@@ -65,6 +65,7 @@ export function revisar(mensajes, plan, n, { fijo = false } = {}) {
   }
   const libres = lista(plan.respuestas_libres)
   for (const r of libres) {
+    if (lista(plan.tambien_vale?.[r]).some((v) => t.includes(norm(v)))) continue
     const enlaces = r.match(/https?:\S+/g) || [], numeros = r.replace(/https?:\S+/g, '').match(/\d+/g) || [], p = largas(r)
     // Puede contestar solo la parte que le preguntaron («hoy abrimos hasta las 20:00»), pero algo de la respuesta tiene que estar.
     if (enlaces.some((d) => !todo.includes(d)) || (numeros.length && !numeros.some((d) => todo.includes(d))) || p.filter((w) => t.includes(w.slice(0, 6))).length < Math.min(numeros.length ? 1 : 2, p.length)) fallas.push(`Te faltó contestar bien esto: «${r}»`)

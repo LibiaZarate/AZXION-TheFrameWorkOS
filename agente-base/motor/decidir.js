@@ -145,16 +145,18 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
   // 5 · Respuestas escritas por el negocio. Si ya se mandó una, se recuerda con otras palabras en vez de copiarla.
   const respuestas = []
   const respuestas_libres = []
+  const tambien_vale = {} // respuesta → palabras que también la contestan («sí, el jueves abrimos»)
   const recordatorios = []
-  const agrega = (t, libre) => {
+  const agrega = (t, libre, vale) => {
     const r = llenar(t, vars)
     if (!r) return
     const va = marcas.texto_agente.includes(norm(r).slice(0, 60)) ? recordatorios : respuestas
     if (!va.includes(r)) va.push(r)
     if (libre && va === respuestas) respuestas_libres.push(r)
+    if (lista(vale).length) tambien_vale[r] = lista(vale)
   }
   if (sinPrecio) agrega(porCotizar ? propuesto.respuesta : n.precios.respuesta)
-  for (const x of [...preguntas, ...sits]) if (x.responde) agrega(x.responde, n.secuencia.respuestas_naturales && !x.tal_cual)
+  for (const x of [...preguntas, ...sits]) if (x.responde) agrega(x.responde, n.secuencia.respuestas_naturales && !x.tal_cual, x.tambien_vale)
   const inicial = sits.filter((s) => s.accion === 'responder_y_seguir').map((s) => llenar(n.textos[s.texto], vars))
 
   // 6 · Valor: qué es y por qué vale, antes del primer precio. Con «valor_con_precio» el saludo va sin él.
@@ -215,7 +217,7 @@ export function decidir({ ficha, cambios, marcas, detectadas = [], segmento, aho
     saludar: !marcas.saludo_dado && !inicial.length,
     instrucciones: [...recordatorios.map((r) => `Ya se lo habías dicho; recuérdaselo en pocas palabras: «${r}»`), ...sits.filter((s) => s.instruccion).slice(0, 3).map((s) => llenar(s.instruccion, vars))],
     recordatorios, estilo: estiloDe(n, marcas, base),
-    texto_inicial: inicial, texto_valor: valor, precio, respuestas, respuestas_libres, preguntar,
+    texto_inicial: inicial, texto_valor: valor, precio, respuestas, respuestas_libres, tambien_vale, preguntar,
     textos_preguntas: preguntar.map((k) => ({ dato: k, pregunta: comoPregunta(k) })), pregunta_opcional,
     no_preguntar: [...n.ficha.campos.filter((c) => ficha[c.id] != null && !(reelige && c.id === 'modelo')).map((c) => c.id), ...lista(n.ficha.nunca_preguntar).map((c) => c.id)],
     precio_ya_dado: marcas.precio_dado, adjuntos, adjuntos_ya_enviados: [...marcas.adjuntos].filter((a) => !adjuntos.includes(a)),

@@ -1,4 +1,5 @@
 // «modo: catalogo»: muchos modelos con medidas. Sin IA y sin costo.
+import { revisar } from '../motor/revisar.js'
 import { totalDe } from '../motor/catalogo.js'
 import { llenar } from '../motor/util.js'
 import test from 'node:test'
@@ -213,4 +214,12 @@ test('comparar dos modelos del mismo tipo no los suma; pedir varias piezas sí',
   const it = (p, piezas = 1) => ({ p, m: p.medidas?.[0] || null, piezas })
   assert.equal(totalDe({ items: [it(a), it(b)] }), null)
   assert.ok(totalDe({ items: [it(a, 2), it(b)] }) > 0)
+})
+
+test('«tambien_vale»: contestar «sí, ese día abrimos» cuenta como respuesta; no contestar, no', () => {
+  const r = 'La tienda abre de lunes a sábado de 10:00 a 20:00.'
+  const plan = { respuestas: [r], respuestas_libres: [r], no_preguntar: [], tambien_vale: { [r]: ['abrimos'] } }
+  const falta = (m) => revisar([m], plan, n).some((f) => f.includes('Te faltó contestar'))
+  assert.equal(falta('Sí, el jueves abrimos.'), false)
+  assert.equal(falta('Qué bueno que vienes.'), true)
 })
